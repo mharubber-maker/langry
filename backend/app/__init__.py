@@ -1,0 +1,1 @@
+"""Langry ERP backend package."""

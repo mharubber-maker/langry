@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -e .[dev]
+        working-directory: backend
+
+      - name: Lint
+        run: ruff check app
+        working-directory: backend
+
+      - name: Type check
+        run: mypy app
+        working-directory: backend
+
+      - name: Unit tests
+        run: python -m unittest discover app/tests
+        working-directory: backend
