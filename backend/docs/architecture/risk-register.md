@@ -36,3 +36,9 @@
 
 7. Observability now includes request identifiers and timing headers, but not metrics dashboards or alerting.
    Impact: runtime tracing improved, but production-grade monitoring remains pending.
+
+8. Competitive procurement flow is now scaffolded, but award governance is still simplified.
+   Impact: RFQ issuance, supplier quotations, negotiation rounds, comparison scoring, award registration, and PO conversion now exist structurally, while committee scoring and advanced approval matrices remain pending.
+
+9. Supplier comparison and award now exist as a baseline with static weights.
+   Impact: procurement can rank and award quotations consistently, but advanced weighted criteria and committee voting are still pending.

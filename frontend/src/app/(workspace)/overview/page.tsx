@@ -11,85 +11,89 @@ export default async function OverviewPage() {
   return (
     <div className="page-stack">
       <Hero
-        eyebrow="Operational Surface"
-        title="Factory command workspace with procurement discipline."
-        description="This frontend mirrors the backend architecture: modular, traceable, and production-minded. Procurement, operations, and finance are surfaced as connected execution lanes rather than isolated screens."
-        badge="Live API-linked"
+        eyebrow="الواجهة التشغيلية"
+        title="مساحة عمل المصنع بإدارة مشتريات منضبطة."
+        description="الواجهة دي بتعكس معمارية الباك اند: مقسمة لموديولات، قابلة للتتبع، ومناسبة للإنتاج. المشتريات، العمليات، والمالية معروضة كمسارات تنفيذ متصلة بدل شاشات معزولة."
+        badge="متصل بالواجهة البرمجية"
       />
 
       <section className="metrics-grid">
         <MetricCard
-          eyebrow="Demand"
+          eyebrow="الطلب"
           value={String(data.purchaseRequests.length)}
-          title="Purchase requests in motion"
-          description="Current inbound demand signals from the plant and procurement teams."
+          title="طلبات الشراء الحالية"
+          description="إشارات الطلب الحالية من المصنع وفرق المشتريات."
           accent="mint"
+          href="/procurement"
         />
         <MetricCard
-          eyebrow="Sourcing"
+          eyebrow="التوريد"
           value={String(data.rfqs.length + data.quotations.length)}
-          title="Competitive procurement workload"
-          description="RFQs and supplier quotations tracked together as one sourcing lane."
+          title="حجم عمل المشتريات التنافسي"
+          description="متابعة طلبات عروض الأسعار وعروض الموردين مع بعض كمسار توريد واحد."
           accent="amber"
+          href="/procurement"
         />
         <MetricCard
-          eyebrow="Execution"
+          eyebrow="التنفيذ"
           value={String(data.productionOrders.length)}
-          title="Production orders visible"
-          description="Open manufacturing work with issue and receipt activity surfaced nearby."
+          title="أوامر الإنتاج المرئية"
+          description="شغل التصنيع المفتوح مع عرض حركة الصرف والاستلام جنبه."
           accent="blue"
+          href="/operations"
         />
         <MetricCard
-          eyebrow="Controls"
+          eyebrow="الرقابة"
           value={String(data.postingProfiles.length)}
-          title="Posting rules active"
-          description="Operational documents remain tied to accounting policy, not ad-hoc posting."
+          title="قواعد الترحيل الفعالة"
+          description="المستندات التشغيلية بتفضل مربوطة بسياسة الحسابات، مش بترحيل عشوائي."
           accent="coral"
+          href="/finance"
         />
       </section>
 
       <div className="content-grid">
         <SectionCard
-          kicker="Procurement Snapshot"
-          title="Document lane health"
-          description="A quick read across the commercial chain."
+          kicker="لقطة للمشتريات"
+          title="حالة مسار المستندات"
+          description="قراءة سريعة على طول السلسلة التجارية."
         >
           <div className="status-list">
             <div className="status-list__row">
-              <span>Purchase Requests</span>
+              <span>طلبات الشراء</span>
               <strong>{data.purchaseRequests.length}</strong>
             </div>
             <div className="status-list__row">
-              <span>RFQs</span>
+              <span>طلبات عروض الأسعار</span>
               <strong>{data.rfqs.length}</strong>
             </div>
             <div className="status-list__row">
-              <span>Supplier Quotations</span>
+              <span>عروض أسعار الموردين</span>
               <strong>{data.quotations.length}</strong>
             </div>
             <div className="status-list__row">
-              <span>Purchase Orders</span>
+              <span>أوامر الشراء</span>
               <strong>{data.purchaseOrders.length}</strong>
             </div>
           </div>
         </SectionCard>
 
         <SectionCard
-          kicker="Manufacturing Pulse"
-          title="Production execution"
-          description="Orders, issues, and receipts are shown side by side to expose imbalance quickly."
+          kicker="نبض التصنيع"
+          title="تنفيذ الإنتاج"
+          description="الأوامر، الصرف، والاستلامات معروضة جنب بعض عشان توضح أي خلل بسرعة."
         >
           <div className="status-list">
             <div className="status-list__row">
-              <span>Production Orders</span>
+              <span>أوامر الإنتاج</span>
               <strong>{data.productionOrders.length}</strong>
             </div>
             <div className="status-list__row">
-              <span>Material Issues</span>
+              <span>صرف الخامات</span>
               <strong>{data.materialIssues.length}</strong>
             </div>
             <div className="status-list__row">
-              <span>Production Receipts</span>
+              <span>استلامات الإنتاج</span>
               <strong>{data.productionReceipts.length}</strong>
             </div>
           </div>
@@ -97,32 +101,32 @@ export default async function OverviewPage() {
       </div>
 
       <SectionCard
-        kicker="Recent Procurement Requests"
-        title="Demand queue"
-        description="The frontend starts by showing the demand signal before the downstream sourcing documents."
+        kicker="طلبات المشتريات الأخيرة"
+        title="طابور الطلبات"
+        description="الواجهة بتبدأ بعرض إشارة الطلب قبل مستندات التوريد اللي بتيجي بعدها."
       >
         <DataTable
-          emptyMessage="No purchase requests yet."
+          emptyMessage="مفيش طلبات شراء لسه."
           rows={data.purchaseRequests.slice(0, 6)}
           columns={[
             {
               key: "requestNo",
-              label: "Request",
+              label: "رقم الطلب",
               render: (row) => row.request_no,
             },
             {
               key: "requester",
-              label: "Requester",
+              label: "الطالب",
               render: (row) => row.requester_id,
             },
             {
               key: "items",
-              label: "Items",
+              label: "الأصناف",
               render: (row) => row.items_count,
             },
             {
               key: "status",
-              label: "Status",
+              label: "الحالة",
               render: (row) => <StatusPill value={row.status} />,
             },
           ]}

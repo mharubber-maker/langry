@@ -26,6 +26,7 @@ def list_purchase_orders(
         {
             "id": row.id,
             "supplier_id": row.supplier_id,
+            "supplier_quotation_id": row.supplier_quotation_id,
             "order_no": row.order_no,
             "status": row.status,
             "items_count": len(row.items),
@@ -48,6 +49,7 @@ def create_purchase_order(
         {
             "id": row.id,
             "supplier_id": row.supplier_id,
+            "supplier_quotation_id": row.supplier_quotation_id,
             "order_no": row.order_no,
             "status": row.status,
         },
@@ -68,6 +70,7 @@ def approve_purchase_order(
         {
             "id": row.id,
             "order_no": row.order_no,
+            "supplier_quotation_id": row.supplier_quotation_id,
             "status": row.status,
         },
         "purchase order approved",

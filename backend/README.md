@@ -32,12 +32,31 @@ The uploaded design documents are strong on domain coverage, but they still carr
 ## Quick start
 
 ```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e .[dev]
-python3 -m unittest discover app/tests
-uvicorn app.main:app --reload
+cd backend/deploy
+# عدل env/api.env حسب الحاجة
+docker-compose up --build
+```
+
+## Quick start (Docker)
+
+```bash
+cd backend/deploy
+# عدل env/api.env حسب الحاجة
+docker-compose up --build
+```
+
+## Environment variables
+
+- جميع متغيرات البيئة تقرأ من ملف واحد: `deploy/env/api.env`
+- أهم المتغيرات: `APP_ENV`, `APP_PORT`, `DATABASE_URL`, `SECRET_KEY`, `LOG_LEVEL`
+
+## Alembic migrations
+
+- يتم تشغيل الهجرات تلقائياً عند بدء الحاوية (Docker)
+- للتشغيل اليدوي:
+
+```bash
+alembic upgrade head
 ```
 
 ## Delivery order

@@ -9,6 +9,7 @@ import { DataTable } from "@/shared/ui/data-table";
 import { MetricCard } from "@/shared/ui/metric-card";
 import { SectionCard } from "@/shared/ui/section-card";
 import { StatusPill } from "@/shared/ui/status-pill";
+import Link from "next/link";
 
 export default async function OperationsPage() {
   const [productionOrders, materialIssues, productionReceipts] = await Promise.all([
@@ -20,85 +21,89 @@ export default async function OperationsPage() {
   return (
     <div className="page-stack">
       <Hero
-        eyebrow="Operations"
-        title="Shop-floor visibility with fewer blind transfers."
-        description="The layout emphasizes the relationship between released production, consumed material, and received finished goods so execution mismatches become obvious early."
-        badge="Factory lane"
+        eyebrow="العمليات"
+        title="رؤية واضحة لأرض المصنع وتقليل النقلات اللي من غير تتبع."
+        description="التصميم بيركز على العلاقة بين أوامر الإنتاج المُفرج عنها، صرف الخامات، واستلام المنتج النهائي عشان أي خلل في التنفيذ يبان بدري."
+        badge="مسار المصنع"
       />
 
       <section className="metrics-grid">
         <MetricCard
-          eyebrow="Orders"
+          href="/operations/orders"
+          eyebrow="الأوامر"
           value={String(productionOrders.length)}
-          title="Production orders tracked"
-          description="Released and in-progress work orders visible to operations."
+          title="أوامر إنتاج تحت المتابعة"
+          description="أوامر الشغل المفرج عنها واللي قيد التنفيذ ظاهرة لفريق العمليات."
           accent="blue"
         />
         <MetricCard
-          eyebrow="Consumption"
+          href="/inventory/issues"
+          eyebrow="الاستهلاك"
           value={String(materialIssues.length)}
-          title="Material issues recorded"
-          description="Outbound raw material activity tied back to production orders."
+          title="حركات صرف خامات مسجلة"
+          description="صرف الخامات متربط بأوامر الإنتاج عشان المراجعة تبقى دقيقة."
           accent="amber"
         />
         <MetricCard
-          eyebrow="Receipts"
+          href="/inventory/production-receipts"
+          eyebrow="الاستلام"
           value={String(productionReceipts.length)}
-          title="Finished receipts recorded"
-          description="Output confirmations that push WIP towards completion."
+          title="استلامات إنتاج مسجلة"
+          description="تأكيدات الاستلام اللي بتنقل التشغيل تحت التنفيذ لمنتج جاهز."
           accent="mint"
         />
       </section>
 
       <div className="content-grid">
         <SectionCard
-          kicker="Execution Queue"
-          title="Production orders"
-          description="Released work with planned vs received quantities."
+          kicker="طابور التنفيذ"
+          title="أوامر الإنتاج"
+          description="أوامر الشغل المفرج عنها مع مقارنة الكمية المخططة بالمستلمة."
+          action={<Link href="/operations/orders/new" className="ghost-btn">أمر إنتاج جديد</Link>}
         >
           <DataTable
-            emptyMessage="No production orders yet."
+            emptyMessage="لسه مفيش أوامر إنتاج."
             rows={productionOrders}
             columns={[
-              { key: "orderNo", label: "Order", render: (row) => row.order_no },
-              { key: "product", label: "Product", render: (row) => row.product_id },
+              { key: "orderNo", label: "الأمر", render: (row) => row.order_no },
+              { key: "product", label: "الصنف", render: (row) => row.product_id },
               {
                 key: "qty",
-                label: "Plan / Received",
+                label: "مخطط / مستلم",
                 render: (row) => `${row.planned_quantity} / ${row.received_quantity}`,
               },
-              { key: "status", label: "Status", render: (row) => <StatusPill value={row.status} /> },
+              { key: "status", label: "الحالة", render: (row) => <StatusPill value={row.status} /> },
             ]}
           />
         </SectionCard>
 
         <SectionCard
-          kicker="Execution Feedback"
-          title="Material and receipt signals"
-          description="The two documents that most quickly expose shop-floor imbalance."
+          kicker="إشارات التنفيذ"
+          title="مؤشرات الصرف والاستلام"
+          description="المستندين الأكثر كشفًا لعدم الاتزان على أرض المصنع."
         >
           <div className="dual-stack">
             <div>
-              <h3 className="mini-title">Material Issues</h3>
+              <h3 className="mini-title">إذن صرف خامات</h3>
               <DataTable
-                emptyMessage="No material issues recorded."
+                emptyMessage="مفيش أذون صرف خامات مسجلة."
                 rows={materialIssues.slice(0, 5)}
                 columns={[
-                  { key: "issue", label: "Issue", render: (row) => row.issue_no },
-                  { key: "order", label: "Order", render: (row) => row.production_order_id },
-                  { key: "status", label: "Status", render: (row) => <StatusPill value={row.status} /> },
+                  { key: "issue", label: "رقم الإذن", render: (row) => row.issue_no },
+                  { key: "order", label: "أمر الإنتاج", render: (row) => row.production_order_id },
+                  { key: "status", label: "الحالة", render: (row) => <StatusPill value={row.status} /> },
                 ]}
               />
             </div>
             <div>
-              <h3 className="mini-title">Production Receipts</h3>
+              <h3 className="mini-title">استلامات الإنتاج</h3>
               <DataTable
-                emptyMessage="No production receipts recorded."
+                emptyMessage="مفيش استلامات إنتاج مسجلة."
                 rows={productionReceipts.slice(0, 5)}
                 columns={[
-                  { key: "receipt", label: "Receipt", render: (row) => row.receipt_no },
-                  { key: "order", label: "Order", render: (row) => row.production_order_id },
-                  { key: "status", label: "Status", render: (row) => <StatusPill value={row.status} /> },
+                  { key: "receipt", label: "رقم الاستلام", render: (row) => row.receipt_no },
+                  { key: "order", label: "أمر الإنتاج", render: (row) => row.production_order_id },
+                  { key: "status", label: "الحالة", render: (row) => <StatusPill value={row.status} /> },
                 ]}
               />
             </div>

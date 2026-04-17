@@ -20,11 +20,23 @@ export function resolveApiBaseUrl() {
 
 export async function fetchApi<T>(path: string, fallback: T): Promise<T> {
   try {
+    const apiToken =
+      typeof window === "undefined"
+        ? process.env.INTERNAL_API_TOKEN || process.env.NEXT_PUBLIC_API_TOKEN
+        : process.env.NEXT_PUBLIC_API_TOKEN;
+
+    const headers: HeadersInit = {
+      "Content-Type": "application/json",
+    };
+    if (apiToken) {
+      headers.Authorization = `Bearer ${apiToken}`;
+      headers["x-user-id"] = "ui-user";
+      headers["x-roles"] = "admin";
+    }
+
     const response = await fetch(`${resolveApiBaseUrl()}${path}`, {
       cache: "no-store",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers,
     });
 
     if (!response.ok) {

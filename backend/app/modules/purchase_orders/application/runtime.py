@@ -25,6 +25,7 @@ class PurchaseOrderRuntimeService:
             order,
             order_no=generate_document_code("PO"),
             purchase_request_id=payload.get("purchase_request_id"),
+            supplier_quotation_id=payload.get("supplier_quotation_id"),
         )
         self.status_history.add(build_initial_status_change("PURCHASE_ORDER", row.id))
         return row

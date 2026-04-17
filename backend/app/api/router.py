@@ -17,9 +17,11 @@ from app.modules.purchase_receipts.api.router import router as purchase_receipts
 from app.modules.purchase_requests.api.router import router as purchase_requests_router
 from app.modules.products.api.router import router as products_router
 from app.modules.qc.api.router import router as qc_router
+from app.modules.request_for_quotations.api.router import router as request_for_quotations_router
 from app.modules.sales_invoices.api.router import router as sales_invoices_router
 from app.modules.sales_orders.api.router import router as sales_orders_router
 from app.modules.suppliers.api.router import router as suppliers_router
+from app.modules.supplier_quotations.api.router import router as supplier_quotations_router
 from app.modules.supplier_pricing.api.router import router as supplier_pricing_router
 from app.modules.warehouses.api.router import router as warehouses_router
 
@@ -47,9 +49,11 @@ api_router.include_router(production_receipts_router)
 api_router.include_router(qc_router)
 api_router.include_router(costing_router)
 api_router.include_router(purchase_requests_router)
+api_router.include_router(request_for_quotations_router)
 api_router.include_router(purchase_orders_router)
 api_router.include_router(purchase_receipts_router)
 api_router.include_router(sales_orders_router)
 api_router.include_router(sales_invoices_router)
 api_router.include_router(accounting_router)
 api_router.include_router(posting_profiles_router)
+api_router.include_router(supplier_quotations_router)

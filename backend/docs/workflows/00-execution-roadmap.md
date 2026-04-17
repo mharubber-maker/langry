@@ -23,6 +23,10 @@
 - `purchase_orders`
 - `purchase_receipts`
 - `supplier_product_prices`
+- `request_for_quotations`
+- `supplier_quotations`
+- `quotation_negotiation_rounds`
+- `supplier_quotation_awards`
 - `sales_invoices`
 - `production_orders`
 - `material_issues`
@@ -45,6 +49,8 @@
 - master data backbone is scaffolded
 - purchase orders, purchase receipts, sales invoices, and posting profiles are scaffolded
 - supplier pricing and sourcing are scaffolded
+- RFQ and supplier quotation flow are scaffolded
+- comparison matrix, negotiation rounds, and award control are scaffolded
 - production orders, material issues, production receipts, QC, and costing core are scaffolded
 - BOMs, production routings, repositories, and in-memory integration tests are scaffolded
 

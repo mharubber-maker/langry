@@ -9,10 +9,10 @@ type FlowRailProps = {
 
 export function FlowRail({ counts }: FlowRailProps) {
   const steps = [
-    { label: "Purchase Requests", value: counts.requests },
-    { label: "RFQs", value: counts.rfqs },
-    { label: "Supplier Quotations", value: counts.quotations },
-    { label: "Purchase Orders", value: counts.orders },
+    { label: "طلبات الشراء", value: counts.requests },
+    { label: "طلبات عروض الأسعار", value: counts.rfqs },
+    { label: "عروض الموردين", value: counts.quotations },
+    { label: "أوامر الشراء", value: counts.orders },
   ];
 
   return (

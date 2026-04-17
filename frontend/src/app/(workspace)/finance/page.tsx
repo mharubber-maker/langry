@@ -9,6 +9,7 @@ import { DataTable } from "@/shared/ui/data-table";
 import { MetricCard } from "@/shared/ui/metric-card";
 import { SectionCard } from "@/shared/ui/section-card";
 import { StatusPill } from "@/shared/ui/status-pill";
+import Link from "next/link";
 
 export default async function FinancePage() {
   const [postingProfiles, purchaseReceipts, salesInvoices] = await Promise.all([
@@ -20,81 +21,85 @@ export default async function FinancePage() {
   return (
     <div className="page-stack">
       <Hero
-        eyebrow="Finance Boundaries"
-        title="Operational documents with posting visibility, not accounting guesswork."
-        description="This screen stays focused on the bridge between operations and finance: active posting rules, posted receipts, and sales invoice readiness."
-        badge="Policy-linked"
+        eyebrow="حدود المالية"
+        title="مستندات تشغيلية برؤية ترحيل واضحة، مش تخمين محاسبي."
+        description="الشاشة مركزة على الجسر بين التشغيل والمالية: قواعد ترحيل فعالة، استلامات مُرحلة، وجاهزية فواتير المبيعات."
+        badge="مرتبط بالسياسات"
       />
 
       <section className="metrics-grid">
         <MetricCard
-          eyebrow="Policy"
+          href="/finance/postings"
+          eyebrow="السياسات"
           value={String(postingProfiles.length)}
-          title="Posting profiles available"
-          description="Active accounting mappings that protect document posting from drift."
+          title="ملفات ترحيل متاحة"
+          description="ربط محاسبي فعّال بيحمي ترحيل المستندات من أي انحراف."
           accent="coral"
         />
         <MetricCard
-          eyebrow="Inbound"
+          href="/inventory/receipts"
+          eyebrow="الوارد"
           value={String(purchaseReceipts.length)}
-          title="Purchase receipts tracked"
-          description="Receipts can flow into inventory and accounting through configured profiles."
+          title="استلامات شراء تحت المتابعة"
+          description="الاستلامات بتتنقل للمخزون والقيود من خلال ملفات الترحيل المعرّفة."
           accent="mint"
         />
         <MetricCard
-          eyebrow="Outbound"
+          href="/sales/invoices"
+          eyebrow="الصادر"
           value={String(salesInvoices.length)}
-          title="Sales invoices tracked"
-          description="Revenue-side documents ready for controlled posting."
+          title="فواتير مبيعات تحت المتابعة"
+          description="مستندات الإيراد جاهزة للترحيل بشكل منضبط."
           accent="blue"
         />
       </section>
 
       <div className="content-grid">
         <SectionCard
-          kicker="Accounting Guardrails"
-          title="Active posting profiles"
-          description="The UI keeps finance anchored in document rules instead of hidden automation."
+          kicker="ضوابط محاسبية"
+          title="ملفات الترحيل الفعّالة"
+          description="الواجهة بتثبت المالية على قواعد مستندية واضحة بدل الأتمتة الخفية."
+          action={<Link href="/finance/postings/new" className="ghost-btn">ملف ترحيل جديد</Link>}
         >
           <DataTable
-            emptyMessage="No posting profiles configured."
+            emptyMessage="لسه مفيش ملفات ترحيل مُعدّة."
             rows={postingProfiles}
             columns={[
-              { key: "document", label: "Document", render: (row) => row.document_type },
-              { key: "event", label: "Event", render: (row) => row.event_code },
-              { key: "key", label: "Posting Key", render: (row) => row.posting_key },
-              { key: "status", label: "State", render: () => <StatusPill value="HEALTHY" /> },
+              { key: "document", label: "نوع المستند", render: (row) => row.document_type },
+              { key: "event", label: "الحدث", render: (row) => row.event_code },
+              { key: "key", label: "مفتاح الترحيل", render: (row) => row.posting_key },
+              { key: "status", label: "الحالة", render: () => <StatusPill value="HEALTHY" /> },
             ]}
           />
         </SectionCard>
 
         <SectionCard
-          kicker="Commercial Posting Readiness"
-          title="Receipt and invoice pipeline"
-          description="The two live lanes currently wired into the posting engine."
+          kicker="جاهزية الترحيل التجاري"
+          title="مسار الاستلامات والفواتير"
+          description="المسارين الحيين المتصلين حاليًا بمحرك الترحيل."
         >
           <div className="dual-stack">
             <div>
-              <h3 className="mini-title">Purchase Receipts</h3>
+              <h3 className="mini-title">استلامات الشراء</h3>
               <DataTable
-                emptyMessage="No purchase receipts yet."
+                emptyMessage="لسه مفيش استلامات شراء."
                 rows={purchaseReceipts.slice(0, 5)}
                 columns={[
-                  { key: "receipt", label: "Receipt", render: (row) => row.receipt_no },
-                  { key: "supplier", label: "Supplier", render: (row) => row.supplier_id },
-                  { key: "status", label: "Status", render: (row) => <StatusPill value={row.status} /> },
+                  { key: "receipt", label: "رقم الاستلام", render: (row) => row.receipt_no },
+                  { key: "supplier", label: "المورد", render: (row) => row.supplier_id },
+                  { key: "status", label: "الحالة", render: (row) => <StatusPill value={row.status} /> },
                 ]}
               />
             </div>
             <div>
-              <h3 className="mini-title">Sales Invoices</h3>
+              <h3 className="mini-title">فواتير المبيعات</h3>
               <DataTable
-                emptyMessage="No sales invoices yet."
+                emptyMessage="لسه مفيش فواتير مبيعات."
                 rows={salesInvoices.slice(0, 5)}
                 columns={[
-                  { key: "invoice", label: "Invoice", render: (row) => row.invoice_no },
-                  { key: "customer", label: "Customer", render: (row) => row.customer_id },
-                  { key: "status", label: "Status", render: (row) => <StatusPill value={row.status} /> },
+                  { key: "invoice", label: "رقم الفاتورة", render: (row) => row.invoice_no },
+                  { key: "customer", label: "العميل", render: (row) => row.customer_id },
+                  { key: "status", label: "الحالة", render: (row) => <StatusPill value={row.status} /> },
                 ]}
               />
             </div>

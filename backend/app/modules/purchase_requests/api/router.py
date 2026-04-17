@@ -10,6 +10,7 @@ from app.modules.purchase_requests.api.schemas import (
 )
 from app.modules.purchase_requests.application.services import PurchaseRequestWorkflowService
 from app.modules.purchase_requests.application.runtime import PurchaseRequestRuntimeService
+from app.modules.request_for_quotations.application.runtime import RequestForQuotationRuntimeService
 
 router = APIRouter(prefix="/purchase-requests", tags=["purchase-requests"])
 
@@ -121,4 +122,24 @@ def convert_purchase_request_to_order(
             "status": order.status,
         },
         "purchase order created from request",
+    )
+
+
+@router.post("/{request_id}/convert-to-rfq")
+def convert_purchase_request_to_rfq(
+    request_id: str,
+    _: UserContext = Depends(require_permission("purchasing:write")),
+    session=Depends(get_db_session),
+) -> dict:
+    service = RequestForQuotationRuntimeService(session)
+    row = service.create_from_purchase_request(request_id)
+    session.commit()
+    return success_response(
+        {
+            "id": row.id,
+            "purchase_request_id": row.purchase_request_id,
+            "rfq_no": row.rfq_no,
+            "status": row.status,
+        },
+        "rfq created from purchase request",
     )

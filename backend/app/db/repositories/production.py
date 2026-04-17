@@ -86,6 +86,7 @@ class SQLAlchemyMaterialIssueRepository:
                 )
             )
 
+        self.session.flush()
         return row
 
     def get(self, issue_id: str) -> MaterialIssueModel | None:
@@ -134,6 +135,7 @@ class SQLAlchemyProductionReceiptRepository:
                 )
             )
 
+        self.session.flush()
         return row
 
     def get(self, receipt_id: str) -> ProductionReceiptModel | None:

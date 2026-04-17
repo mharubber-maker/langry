@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Langry ERP Workspace",
-  description: "Professional operational workspace for procurement, operations, and finance.",
+  title: "لانجري ERP | لوحة تشغيل المصنع",
+  description: "واجهة تشغيل احترافية للمشتريات والعمليات والمالية باللهجة المصرية.",
 };
 
 export default function RootLayout({
@@ -12,7 +12,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="ar" dir="rtl">
       <body>{children}</body>
     </html>
   );

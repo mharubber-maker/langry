@@ -1,0 +1,5471 @@
+هنا ERD نهائي منظم على مستوى الإنتاج، مع:
+
+الجداول
+
+المفاتيح
+
+العلاقات
+
+الـ cardinality
+
+الميتا داتا المشتركة
+
+ملاحظات تصميمية تمنع الأخطاء الشائعة
+
+
+سأقسمه إلى 4 طبقات حتى يكون واضحًا وقابلًا للتنفيذ:
+
+1. الميتا داتا والبنية المشتركة
+
+
+2. الجداول الأساسية حسب الدومين
+
+
+3. العلاقات وCardinality
+
+
+4. قواعد هندسية إلزامية
+
+
+
+1) طبقة الميتا داتا المشتركة
+
+هذه ليست رفاهية. هذه العمود الفقري للـ ERP.
+
+1.1 الحقول المشتركة meta columns
+
+تُضاف إلى معظم الجداول الإدارية والمرجعية:
+id                UUID PK created_at        timestamptz not null created_by        uuid null FK -> users.id updated_at        timestamptz not null updated_by        uuid null FK -> users.id deleted_at        timestamptz null deleted_by        uuid null FK -> users.id delete_reason     text null is_archived       boolean not null default false archived_at       timestamptz null archived_by       uuid null FK -> users.id row_version       bigint not null default 1 
+
+1.2 ملاحظات الميتا داتا
+
+id: UUIDv7
+
+deleted_at: للحذف المنطقي
+
+is_archived: للأرشفة
+
+row_version: لمنع تضارب التعديل المتزامن
+
+created_by / updated_by / deleted_by: لتتبع المسؤولية
+
+
+2) ERD النهائي حسب الدومينات
+
+A. الأمن والتنظيم
+
+A1) companies
+
+يمثل الكيان الأم
+
+PK
+
+id
+
+
+Fields
+
+code
+
+name
+
+base_currency_code
+
+
+A2) brands
+
+كل ماركة شركة تشغيلية مستقلة
+
+PK
+
+id
+
+
+FK
+
+company_id -> companies.id
+
+
+Fields
+
+code
+
+name
+
+is_active
+
+
+A3) users
+
+المستخدمون
+
+PK
+
+id
+
+
+Fields
+
+full_name
+
+email
+
+phone
+
+password_hash
+
+is_active
+
+
+A4) roles
+
+الأدوار
+
+PK
+
+id
+
+
+Fields
+
+code
+
+name
+
+
+A5) permissions
+
+الصلاحيات
+
+PK
+
+id
+
+
+Fields
+
+code
+
+name
+
+module
+
+
+A6) role_permissions
+
+ربط many-to-many بين الأدوار والصلاحيات
+
+PK
+
+(role_id, permission_id)
+
+
+FK
+
+role_id -> roles.id
+
+permission_id -> permissions.id
+
+
+A7) user_brand_roles
+
+صلاحيات المستخدم داخل ماركة معينة
+
+PK
+
+id
+
+
+FK
+
+user_id -> users.id
+
+brand_id -> brands.id
+
+role_id -> roles.id
+
+
+Unique
+
+(user_id, brand_id, role_id)
+
+
+B. الماستر داتا
+
+B1) units_of_measure
+
+وحدات القياس
+
+PK
+
+id
+
+
+Fields
+
+code
+
+name
+
+category
+
+
+B2) material_categories
+
+تصنيف الخامات والمشتريات
+
+PK
+
+id
+
+
+Fields
+
+code
+
+name
+
+
+أمثلة
+
+FABRIC
+
+ACCESSORY
+
+PACKAGING
+
+SPARE_PART
+
+MACHINE
+
+SERVICE
+
+
+B3) materials
+
+الخامات والمواد والإكسسوارات والتغليف وقطع الغيار
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id nullable
+
+category_id -> material_categories.id
+
+base_uom_id -> units_of_measure.id
+
+
+Fields
+
+material_code
+
+name
+
+color
+
+spec JSONB
+
+is_stock_item
+
+is_active
+
+
+Unique
+
+(brand_id, material_code)
+
+
+B4) suppliers
+
+الموردون
+
+PK
+
+id
+
+
+Fields
+
+supplier_code
+
+name
+
+phone
+
+mobile
+
+address
+
+tax_no
+
+
+B5) customers
+
+العملاء / أصحاب المكاتب
+
+PK
+
+id
+
+
+Fields
+
+customer_code
+
+name
+
+customer_type
+
+phone
+
+address
+
+annual_discount_enabled
+
+is_active
+
+
+B6) colors
+
+الألوان
+
+PK
+
+id
+
+
+Fields
+
+code
+
+name
+
+
+B7) sizes
+
+المقاسات
+
+PK
+
+id
+
+
+Fields
+
+code
+
+sort_order
+
+
+C. المنتجات والموديلات
+
+C1) product_models
+
+الموديلات لكل ماركة
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+
+Fields
+
+model_code
+
+model_name
+
+product_type
+
+season
+
+description
+
+is_active
+
+
+Unique
+
+(brand_id, model_code)
+
+
+C2) skus
+
+الوحدة الفعلية للبيع والمخزون
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+model_id -> product_models.id
+
+color_id -> colors.id nullable
+
+size_id -> sizes.id nullable
+
+
+Fields
+
+sku_code
+
+barcode
+
+status
+
+
+Unique
+
+(brand_id, sku_code)
+
+(brand_id, model_id, color_id, size_id)
+
+
+D. BOM والمتراج
+
+D1) boms
+
+نسخ وصفات الموديل
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+model_id -> product_models.id
+
+
+Fields
+
+version_no
+
+status
+
+effective_from
+
+effective_to
+
+approved_at
+
+approved_by
+
+
+Unique
+
+(brand_id, model_id, version_no)
+
+
+D2) bom_items
+
+مكونات الموديل
+
+PK
+
+id
+
+
+FK
+
+bom_id -> boms.id
+
+material_id -> materials.id
+
+uom_id -> units_of_measure.id
+
+
+Fields
+
+usage_type
+
+qty
+
+is_metraj
+
+notes
+
+
+مهم
+
+السطر الذي is_metraj = true يمثل المتراج
+
+
+E. المخازن
+
+E1) warehouses
+
+المخازن
+
+PK
+
+id
+
+
+Fields
+
+warehouse_code
+
+name
+
+warehouse_type
+
+is_active
+
+
+E2) stock_items
+
+طبقة توحيد بين الخامة والمنتج الجاهز
+
+PK
+
+id
+
+
+FK
+
+material_id -> materials.id nullable
+
+sku_id -> skus.id nullable
+
+base_uom_id -> units_of_measure.id
+
+
+Fields
+
+item_kind
+
+
+Constraint منطقي
+
+لو item_kind = MATERIAL إذًا material_id لازم يكون موجود
+
+لو item_kind = SKU إذًا sku_id لازم يكون موجود
+
+
+E3) inventory_txns
+
+دفتر حركة المخزون
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+warehouse_id -> warehouses.id
+
+stock_item_id -> stock_items.id
+
+parent_txn_id -> inventory_txns.id nullable
+
+reversal_of_txn_id -> inventory_txns.id nullable
+
+
+Fields
+
+txn_no
+
+txn_date
+
+txn_type
+
+direction
+
+qty
+
+unit_cost
+
+total_cost
+
+reference_type
+
+reference_id
+
+posted
+
+notes
+
+
+E4) inventory_balances
+
+جدول مشتق للأرصدة
+
+PK
+
+(brand_id, warehouse_id, stock_item_id)
+
+
+FK
+
+brand_id -> brands.id
+
+warehouse_id -> warehouses.id
+
+stock_item_id -> stock_items.id
+
+
+Fields
+
+qty_on_hand
+
+avg_cost
+
+
+F. المشتريات
+
+F1) purchase_categories
+
+تصنيف المشتريات
+
+PK
+
+id
+
+
+Fields
+
+code
+
+name
+
+
+F2) standard_purchase_prices
+
+الأسعار الثابتة القياسية
+
+PK
+
+id
+
+
+FK
+
+supplier_id -> suppliers.id
+
+material_id -> materials.id
+
+
+Fields
+
+price
+
+currency_code
+
+effective_from
+
+effective_to
+
+is_active
+
+
+F3) purchase_orders
+
+أوامر الشراء
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+supplier_id -> suppliers.id
+
+purchase_category_id -> purchase_categories.id
+
+
+Fields
+
+po_no
+
+order_date
+
+expected_date
+
+status
+
+remarks
+
+
+F4) purchase_order_items
+
+بنود أمر الشراء
+
+PK
+
+id
+
+
+FK
+
+purchase_order_id -> purchase_orders.id
+
+material_id -> materials.id
+
+uom_id -> units_of_measure.id
+
+
+Fields
+
+qty
+
+unit_price
+
+discount_type
+
+discount_value
+
+line_total
+
+standard_price
+
+price_variance
+
+price_variance_alert
+
+
+F5) purchase_receipts
+
+استلامات الشراء
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+purchase_order_id -> purchase_orders.id nullable
+
+warehouse_id -> warehouses.id
+
+
+Fields
+
+receipt_no
+
+receipt_date
+
+status
+
+
+F6) purchase_receipt_items
+
+بنود الاستلام
+
+PK
+
+id
+
+
+FK
+
+purchase_receipt_id -> purchase_receipts.id
+
+material_id -> materials.id
+
+uom_id -> units_of_measure.id
+
+
+Fields
+
+qty_received
+
+unit_cost
+
+
+G. وحدة القص
+
+G1) waste_reasons
+
+أسباب الهالك
+
+PK
+
+id
+
+
+Fields
+
+code
+
+name
+
+
+G2) cutting_orders
+
+أمر القص
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+production_order_id -> production_orders.id nullable
+
+model_id -> product_models.id
+
+fabric_material_id -> materials.id
+
+waste_reason_id -> waste_reasons.id nullable
+
+
+Fields
+
+cutting_no
+
+fabric_color
+
+total_roll_count
+
+total_fabric_length_m
+
+metraj_per_piece_m
+
+expected_piece_count
+
+actual_piece_count
+
+accepted_piece_count
+
+rejected_piece_count
+
+waste_length_m
+
+waste_percent
+
+status
+
+
+G3) cutting_rolls
+
+الرولات الداخلة في أمر القص
+
+PK
+
+id
+
+
+FK
+
+cutting_order_id -> cutting_orders.id
+
+material_id -> materials.id
+
+
+Fields
+
+roll_no
+
+length_m
+
+color
+
+notes
+
+
+H. الإنتاج
+
+H1) production_orders
+
+أوامر الإنتاج
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+model_id -> product_models.id
+
+bom_id -> boms.id
+
+
+Fields
+
+production_no
+
+planned_qty
+
+started_at
+
+completed_at
+
+status
+
+
+H2) production_material_consumptions
+
+استهلاك المواد في الإنتاج
+
+PK
+
+id
+
+
+FK
+
+production_order_id -> production_orders.id
+
+material_id -> materials.id
+
+uom_id -> units_of_measure.id
+
+inventory_txn_id -> inventory_txns.id nullable
+
+
+Fields
+
+qty_used
+
+
+H3) production_outputs
+
+مخرجات الإنتاج
+
+PK
+
+id
+
+
+FK
+
+production_order_id -> production_orders.id
+
+sku_id -> skus.id
+
+
+Fields
+
+good_qty
+
+rejected_qty
+
+rework_qty
+
+
+I. التسعير والمبيعات
+
+I1) price_lists
+
+قوائم الأسعار
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+
+Fields
+
+name
+
+effective_from
+
+effective_to
+
+status
+
+
+I2) price_list_items
+
+أسعار الأصناف
+
+PK
+
+id
+
+
+FK
+
+price_list_id -> price_lists.id
+
+sku_id -> skus.id
+
+
+Fields
+
+unit_price
+
+
+Unique
+
+(price_list_id, sku_id)
+
+
+I3) sales_invoices
+
+فواتير البيع
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+customer_id -> customers.id
+
+price_list_id -> price_lists.id nullable
+
+
+Fields
+
+invoice_no
+
+invoice_date
+
+currency_code
+
+status
+
+gross_total
+
+total_discount
+
+net_total
+
+notes
+
+
+I4) sales_invoice_items
+
+بنود الفاتورة
+
+PK
+
+id
+
+
+FK
+
+sales_invoice_id -> sales_invoices.id
+
+sku_id -> skus.id
+
+
+Fields
+
+qty
+
+unit_price
+
+discount_type
+
+discount_value
+
+discount_per_piece
+
+net_unit_price
+
+line_total
+
+
+مهم
+
+خصم الجنيه يكون على القطعة
+
+خصم النسبة يكون من سعر القطعة
+
+
+J. خصومات آخر السنة
+
+J1) annual_discount_schemes
+
+تعريف برنامج الخصومات السنوية
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id nullable
+
+
+Fields
+
+scheme_name
+
+settlement_month
+
+is_active
+
+
+J2) annual_discount_tiers
+
+شرائح الخصم
+
+PK
+
+id
+
+
+FK
+
+scheme_id -> annual_discount_schemes.id
+
+
+Fields
+
+min_amount
+
+max_amount
+
+discount_percent
+
+
+J3) customer_annual_discount_runs
+
+نتائج التصفية السنوية
+
+PK
+
+id
+
+
+FK
+
+customer_id -> customers.id
+
+scheme_id -> annual_discount_schemes.id
+
+applied_tier_id -> annual_discount_tiers.id nullable
+
+
+Fields
+
+period_from
+
+period_to
+
+annual_sales_total
+
+bonus_amount
+
+settled
+
+settled_at
+
+
+K. المرتجعات
+
+K1) sales_returns
+
+مرتجعات البيع
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+sales_invoice_id -> sales_invoices.id
+
+customer_id -> customers.id
+
+
+Fields
+
+return_no
+
+return_date
+
+status
+
+reason
+
+
+K2) sales_return_items
+
+بنود مرتجع البيع
+
+PK
+
+id
+
+
+FK
+
+sales_return_id -> sales_returns.id
+
+sku_id -> skus.id
+
+
+Fields
+
+qty
+
+unit_price
+
+line_total
+
+
+K3) purchase_returns
+
+مرتجعات الشراء
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+supplier_id -> suppliers.id
+
+purchase_receipt_id -> purchase_receipts.id nullable
+
+
+Fields
+
+return_no
+
+return_date
+
+status
+
+reason
+
+
+L. الخزنة والمدفوعات
+
+L1) treasuries
+
+الخزائن
+
+PK
+
+id
+
+
+Fields
+
+treasury_code
+
+name
+
+is_active
+
+
+L2) payment_methods
+
+طرق الدفع والتحصيل
+
+PK
+
+id
+
+
+Fields
+
+code
+
+name
+
+
+L3) payment_method_fees
+
+رسوم طرق الدفع مثل 1% فودافون كاش
+
+PK
+
+id
+
+
+FK
+
+payment_method_id -> payment_methods.id
+
+
+Fields
+
+fee_type
+
+fee_value
+
+effective_from
+
+effective_to
+
+
+L4) treasury_txns
+
+دفتر حركة الخزنة
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id nullable
+
+treasury_id -> treasuries.id
+
+payment_method_id -> payment_methods.id nullable
+
+parent_txn_id -> treasury_txns.id nullable
+
+reversal_of_txn_id -> treasury_txns.id nullable
+
+
+Fields
+
+txn_no
+
+txn_date
+
+txn_type
+
+direction
+
+amount
+
+fee_amount
+
+net_amount
+
+reference_type
+
+reference_id
+
+notes
+
+
+M. الدعم المالي
+
+M1) beneficiaries
+
+الأفراد المدعومون
+
+PK
+
+id
+
+
+Fields
+
+full_name
+
+phone
+
+is_active
+
+notes
+
+
+M2) beneficiary_support_plans
+
+خطة الدعم الدورية
+
+PK
+
+id
+
+
+FK
+
+beneficiary_id -> beneficiaries.id
+
+treasury_id -> treasuries.id
+
+
+Fields
+
+amount
+
+frequency
+
+next_due_date
+
+reminder_days_before
+
+is_active
+
+
+M3) beneficiary_support_payments
+
+مدفوعات الدعم
+
+PK
+
+id
+
+
+FK
+
+support_plan_id -> beneficiary_support_plans.id
+
+treasury_txn_id -> treasury_txns.id nullable
+
+
+Fields
+
+due_date
+
+paid_date
+
+amount
+
+status
+
+
+N. الشحن والتوزيع
+
+N1) shipping_orders
+
+أوامر الشحن
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+sales_invoice_id -> sales_invoices.id
+
+customer_id -> customers.id
+
+
+Fields
+
+shipping_no
+
+shipping_date
+
+shipping_status
+
+shipping_cost
+
+notes
+
+
+O. شؤون العاملين
+
+O1) employees
+
+العاملون
+
+PK
+
+id
+
+
+Fields
+
+employee_code
+
+full_name
+
+department
+
+hire_date
+
+is_active
+
+
+O2) employee_payments
+
+مدفوعات العاملين
+
+PK
+
+id
+
+
+FK
+
+employee_id -> employees.id
+
+brand_id -> brands.id nullable
+
+treasury_txn_id -> treasury_txns.id nullable
+
+
+Fields
+
+payment_date
+
+amount
+
+payment_type
+
+notes
+
+
+P. الأرشفة والتدقيق
+
+P1) audit_logs
+
+سجل التغييرات
+
+PK
+
+id
+
+
+Fields
+
+table_name
+
+record_id
+
+action
+
+old_data JSONB
+
+new_data JSONB
+
+changed_at
+
+changed_by
+
+request_id
+
+
+P2) deleted_records_archive
+
+أرشيف المحذوفات
+
+PK
+
+id
+
+
+Fields
+
+source_table
+
+source_id
+
+operation_type
+
+record_data JSONB
+
+archived_at
+
+archived_by
+
+reason
+
+
+P3) restore_requests
+
+طلبات الاسترجاع
+
+PK
+
+id
+
+
+FK
+
+requested_by -> users.id
+
+approved_by -> users.id nullable
+
+
+Fields
+
+source_table
+
+source_id
+
+requested_at
+
+approved_at
+
+status
+
+
+3) العلاقات وCardinality
+
+الآن الجزء المهم: العلاقات بشكل صريح.
+
+التنظيم
+
+companies (1) ---- (N) brands
+
+users (1) ---- (N) user_brand_roles
+
+brands (1) ---- (N) user_brand_roles
+
+roles (1) ---- (N) user_brand_roles
+
+roles (N) ---- (N) permissions عبر role_permissions
+
+
+الماستر داتا
+
+material_categories (1) ---- (N) materials
+
+units_of_measure (1) ---- (N) materials
+
+units_of_measure (1) ---- (N) bom_items
+
+suppliers (1) ---- (N) standard_purchase_prices
+
+materials (1) ---- (N) standard_purchase_prices
+
+colors (1) ---- (N) skus
+
+sizes (1) ---- (N) skus
+
+
+المنتجات
+
+brands (1) ---- (N) product_models
+
+product_models (1) ---- (N) skus
+
+
+BOM
+
+brands (1) ---- (N) boms
+
+product_models (1) ---- (N) boms
+
+boms (1) ---- (N) bom_items
+
+materials (1) ---- (N) bom_items
+
+
+المخازن
+
+materials (1) ---- (0..1) stock_items من جهة material profile
+
+skus (1) ---- (0..1) stock_items من جهة sku profile
+
+warehouses (1) ---- (N) inventory_txns
+
+brands (1) ---- (N) inventory_txns
+
+stock_items (1) ---- (N) inventory_txns
+
+
+المشتريات
+
+brands (1) ---- (N) purchase_orders
+
+suppliers (1) ---- (N) purchase_orders
+
+purchase_categories (1) ---- (N) purchase_orders
+
+purchase_orders (1) ---- (N) purchase_order_items
+
+materials (1) ---- (N) purchase_order_items
+
+purchase_orders (1) ---- (N) purchase_receipts
+
+purchase_receipts (1) ---- (N) purchase_receipt_items
+
+
+القص والإنتاج
+
+brands (1) ---- (N) production_orders
+
+product_models (1) ---- (N) production_orders
+
+boms (1) ---- (N) production_orders
+
+production_orders (1) ---- (N) cutting_orders
+
+product_models (1) ---- (N) cutting_orders
+
+materials (1) ---- (N) cutting_orders
+
+cutting_orders (1) ---- (N) cutting_rolls
+
+production_orders (1) ---- (N) production_material_consumptions
+
+production_orders (1) ---- (N) production_outputs
+
+skus (1) ---- (N) production_outputs
+
+
+المبيعات
+
+brands (1) ---- (N) price_lists
+
+price_lists (1) ---- (N) price_list_items
+
+skus (1) ---- (N) price_list_items
+
+brands (1) ---- (N) sales_invoices
+
+customers (1) ---- (N) sales_invoices
+
+sales_invoices (1) ---- (N) sales_invoice_items
+
+skus (1) ---- (N) sales_invoice_items
+
+
+الخصومات السنوية
+
+annual_discount_schemes (1) ---- (N) annual_discount_tiers
+
+customers (1) ---- (N) customer_annual_discount_runs
+
+annual_discount_schemes (1) ---- (N) customer_annual_discount_runs
+
+annual_discount_tiers (1) ---- (N) customer_annual_discount_runs
+
+
+المرتجعات
+
+sales_invoices (1) ---- (N) sales_returns
+
+sales_returns (1) ---- (N) sales_return_items
+
+purchase_receipts (1) ---- (N) purchase_returns
+
+
+الخزنة
+
+treasuries (1) ---- (N) treasury_txns
+
+payment_methods (1) ---- (N) payment_method_fees
+
+payment_methods (1) ---- (N) treasury_txns
+
+
+الدعم المالي
+
+beneficiaries (1) ---- (N) beneficiary_support_plans
+
+beneficiary_support_plans (1) ---- (N) beneficiary_support_payments
+
+treasuries (1) ---- (N) beneficiary_support_plans
+
+treasury_txns (1) ---- (0..1) beneficiary_support_payments
+
+
+العاملين
+
+employees (1) ---- (N) employee_payments
+
+treasury_txns (1) ---- (0..1) employee_payments
+
+
+الأرشفة والتدقيق
+
+users (1) ---- (N) restore_requests via requested_by
+
+users (1) ---- (N) restore_requests via approved_by
+
+
+4) قواعد هندسية إلزامية
+
+4.1 قواعد العزل بين الماركات
+
+أي جدول تشغيلي أو مالي أو مخزني يجب أن يحتوي brand_id، ما عدا:
+
+الجداول المرجعية العامة
+
+بعض جداول الخزنة العامة إذا كانت الخزنة مركزية
+
+الأرشيف والتدقيق
+
+
+4.2 قواعد soft delete
+
+تطبق على:
+
+المرجعيات
+
+الجداول الإدارية
+
+الكيانات القابلة للاسترجاع
+
+
+ولا تستخدم لإلغاء:
+
+inventory_txns
+
+treasury_txns
+
+
+في هذه الجداول نستخدم reverse entry لا الحذف.
+
+4.3 قواعد reverse entries
+
+أي حركة في:
+
+المخزون
+
+الخزنة
+
+مستقبلًا القيود المحاسبية
+
+
+يجوز عكسها عبر:
+
+reversal_of_txn_id
+
+
+ولا يجوز مسحها.
+
+4.4 قواعد cardinality الحرجة
+
+SKU
+
+الموديل الواحد له عدة SKUs
+
+كل SKU ينتمي إلى موديل واحد فقط
+
+
+BOM
+
+الموديل الواحد قد يكون له عدة BOM versions
+
+BOM الواحدة تحتوي عدة مواد
+
+
+Sales Invoice
+
+الفاتورة الواحدة تحتوي عدة بنود
+
+البند الواحد يخص SKU واحد
+
+
+Purchase Order
+
+أمر الشراء الواحد يحتوي عدة خامات/مواد
+
+
+Cutting Order
+
+أمر القص الواحد قد يستخدم عدة رولات
+
+لكنه في هذا التصميم الأساسي يرتبط بخامة رئيسية واحدة لكل أمر قص
+
+
+4.5 قيود منطقية يجب فرضها
+
+لا يوجد SKU بدون موديل
+
+لا يوجد موديل بدون ماركة
+
+لا يوجد أمر شراء بدون مورد
+
+لا توجد فاتورة بيع بدون عميل
+
+لا يوجد خط فاتورة بدون SKU
+
+لا يوجد بند BOM بدون مادة
+
+لا يوجد stock_item يشير إلى material_id وsku_id معًا في نفس الوقت
+
+لا يوجد خصم يؤدي إلى سعر سالب
+
+لا يوجد عكس لحركة تم عكسها سابقًا
+
+
+5) الميتا داتا الإضافية الموصى بها
+
+إلى جانب الحقول المشتركة، أنصح بإضافة ميتا داتا تشغيلية في المستندات الحساسة:
+doc_status doc_version posted_at posted_by approved_at approved_by canceled_at canceled_by reversed_at reversed_by source_system request_id remarks 
+هذه لا توضع في كل الجداول، بل في الجداول المستندية مثل:
+
+purchase_orders
+
+purchase_receipts
+
+sales_invoices
+
+sales_returns
+
+purchase_returns
+
+cutting_orders
+
+production_orders
+
+
+6) طبقة Views / Reporting Metadata
+
+لأجل التقارير والرسوم، يفضل تعريف طبقة تقارير مستقلة:
+
+Views / Materialized Views مقترحة
+
+mv_brand_monthly_sales
+
+mv_brand_monthly_profit
+
+mv_brand_monthly_returns
+
+mv_brand_monthly_cutting_waste
+
+mv_customer_annual_discount_summary
+
+
+وهذه ليست جزءًا من ERD الأساسي، لكنها جزء مهم من التصميم النهائي.
+
+7) الخلاصة المعمارية
+
+هذا الـ ERD مبني على 3 أفكار رئيسية:
+
+1) فصل الماركات تشغيليًا
+
+كل ماركة مستقلة لكن يمكن للإدارة رؤية الكل
+
+2) الحقيقة في الدفاتر
+
+inventory_txns
+
+treasury_txns
+
+
+3) الحذف الآمن
+
+soft delete
+
+archive
+
+restore request
+
+reverse entries
+
+
+8) الشكل المختصر للعلاقات الكبرى
+
+Company  └── Brands       ├── Product Models       │    ├── SKUs       │    └── BOMs       │         └── BOM Items -> Materials       ├── Purchase Orders -> Purchase Order Items -> Materials       ├── Purchase Receipts -> Purchase Receipt Items       ├── Production Orders       │    ├── Cutting Orders -> Cutting Rolls       │    ├── Material Consumptions       │    └── Production Outputs -> SKUs       ├── Sales Invoices -> Sales Invoice Items -> SKUs       ├── Sales Returns -> Return Items       ├── Inventory Transactions -> Stock Items       ├── Treasury Transactions       └── Shipping Orders 
+الخطوة التالية الصحيحة الآن: أحوّل هذا الـ ERD إلى نسخة تنفيذية مرتبة في جداول SQL DDL على مراحل، أو أرتبه لك في مخطط Mermaid / Draw.io style بصيغة بصرية واضحة.
+عايز اضيف محاسبة تكاليف وقيود يومية والشجرة المحاسبية .
+ولا ايه رأيك ؟
+
+أيوه، تضيفهم لازم… ومش كمالة عدد.
+
+الـ ERD الحالي قوي جدًا تشغيليًا، لكنه لسه واقف على رجل واحدة:
+عندك حركة تشغيل، مخزون، مشتريات، مبيعات، خزنة… لكن من غير طبقة محاسبية كاملة هتعرف “إيه اللي حصل”، ومش هتعرف بدقة “إيه معناه ماليًا”.
+
+القرار الصح:
+
+أضف 3 طبقات فورًا:
+
+1. الشجرة المحاسبية (Chart of Accounts)
+
+
+2. القيود اليومية (Journal Entries)
+
+
+3. محاسبة التكاليف (Cost Accounting)
+
+
+
+لكن تضيفهم بطريقة صحيحة، مش كجداول مرمية جنب النظام.
+
+
+---
+
+رأيي الصريح
+
+الهيكل الحالي ممتاز كـ Operational ERP Core،
+لكن لو هدفك نظام إنتاجي حقيقي لمصنع لانجيري، فبدون محاسبة هتبقى عامل جسم جامد… من غير جهاز عصبي.
+
+يعني:
+
+هتعرف اشتريت كام
+
+بعت كام
+
+استهلكت خامات قد إيه
+
+صرفت من الخزنة قد إيه
+
+
+لكن:
+
+تكلفة المنتج الفعلية كام؟
+
+الربحية الحقيقية لكل ماركة / موديل / SKU كام؟
+
+الهالك أثره المالي كام؟
+
+المخزون اتقيّم إزاي؟
+
+هل الربح اللي ظاهر في المبيعات حقيقي ولا وهمي؟
+
+
+هنا بقى المحاسبة بتدخل، زي السكين اللي بيفصل اللحم عن العظم.
+
+
+---
+
+الأفضل تضيفهم بهذا الترتيب
+
+أولًا: الشجرة المحاسبية
+
+دي لازم تتعمل قبل القيود.
+
+جداول مقترحة
+
+1) account_types
+
+أنواع الحسابات
+
+Fields
+
+id
+
+code
+
+name
+
+normal_balance  → DEBIT / CREDIT
+
+
+أمثلة
+
+ASSET
+
+LIABILITY
+
+EQUITY
+
+REVENUE
+
+EXPENSE
+
+COGS
+
+
+
+---
+
+2) accounts
+
+دليل الحسابات
+
+PK
+
+id
+
+
+FK
+
+account_type_id -> account_types.id
+
+parent_account_id -> accounts.id nullable
+
+brand_id -> brands.id nullable لو عايز شجرة مستقلة لكل ماركة أو حسابات فرعية حسب الماركة
+
+
+Fields
+
+account_code
+
+account_name
+
+account_name_en nullable
+
+account_level
+
+is_leaf
+
+allow_posting
+
+currency_code nullable
+
+is_active
+
+
+Unique
+
+(account_code)
+
+أو (brand_id, account_code) حسب سياسة الفصل
+
+
+أمثلة حسابات
+
+111001 الخزنة الرئيسية
+
+113001 مخزون خامات
+
+113002 مخزون إنتاج تام
+
+114001 عهد ومصروفات مقدمة
+
+211001 الموردون
+
+212001 العملاء
+
+411001 مبيعات
+
+511001 تكلفة بضاعة مباعة
+
+521001 هالك قص
+
+531001 أجور مباشرة
+
+532001 مصاريف صناعية غير مباشرة
+
+
+
+---
+
+3) account_brand_mappings
+
+لو حبيت تعمل شجرة مركزية، لكن تربط حسابات معينة بكل ماركة
+
+FK
+
+account_id -> accounts.id
+
+brand_id -> brands.id
+
+
+
+---
+
+ثانيًا: القيود اليومية
+
+دي دفتر الحقيقة المالي.
+زي ما عندك inventory_txns للمخزون، لازم يبقى عندك journal_entries + journal_entry_lines للمحاسبة.
+
+4) journal_entries
+
+رأس القيد
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id nullable
+
+reversal_of_entry_id -> journal_entries.id nullable
+
+posted_by -> users.id nullable
+
+approved_by -> users.id nullable
+
+
+Fields
+
+entry_no
+
+entry_date
+
+entry_type
+
+source_type
+
+source_id
+
+description
+
+total_debit
+
+total_credit
+
+status   → DRAFT / POSTED / REVERSED / CANCELED
+
+posting_date
+
+reversal_reason nullable
+
+
+Unique
+
+(entry_no)
+
+
+
+---
+
+5) journal_entry_lines
+
+سطور القيد
+
+PK
+
+id
+
+
+FK
+
+journal_entry_id -> journal_entries.id
+
+account_id -> accounts.id
+
+cost_center_id -> cost_centers.id nullable
+
+currency_id أو currency_code حسب تصميمك
+
+customer_id -> customers.id nullable
+
+supplier_id -> suppliers.id nullable
+
+employee_id -> employees.id nullable
+
+
+Fields
+
+line_no
+
+debit_amount
+
+credit_amount
+
+description
+
+reference_type
+
+reference_id
+
+
+Constraints مهمة
+
+إما debit > 0 أو credit > 0، لكن مش الاتنين معًا
+
+مجموع المدين = مجموع الدائن على مستوى القيد
+
+ممنوع تعديل قيد POSTED إلا بالعكس reverse entry
+
+
+
+---
+
+ثالثًا: محاسبة التكاليف
+
+وهنا مربط الفرس.
+
+المصنع مش محتاج فقط محاسبة مالية، محتاج يعرف:
+
+تكلفة الخامة
+
+تكلفة القص
+
+تكلفة التشغيل
+
+تكلفة الرفض والهالك
+
+تكلفة الوحدة المنتجة
+
+تكلفة الموديل
+
+تكلفة أمر الإنتاج
+
+
+6) cost_centers
+
+مراكز التكلفة
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id nullable
+
+parent_cost_center_id -> cost_centers.id nullable
+
+
+Fields
+
+code
+
+name
+
+cost_center_type
+
+is_active
+
+
+أمثلة
+
+CUTTING
+
+SEWING
+
+FINISHING
+
+PACKING
+
+QC
+
+ADMIN
+
+SALES
+
+
+
+---
+
+7) cost_elements
+
+عناصر التكلفة
+
+PK
+
+id
+
+
+Fields
+
+code
+
+name
+
+element_type
+
+
+أمثلة
+
+DIRECT_MATERIAL
+
+DIRECT_LABOR
+
+INDIRECT_LABOR
+
+FACTORY_OVERHEAD
+
+WASTE
+
+REWORK
+
+PACKAGING
+
+
+
+---
+
+8) production_costs
+
+تجميع تكلفة أمر الإنتاج
+
+PK
+
+id
+
+
+FK
+
+production_order_id -> production_orders.id
+
+cost_center_id -> cost_centers.id
+
+cost_element_id -> cost_elements.id
+
+journal_entry_line_id -> journal_entry_lines.id nullable
+
+inventory_txn_id -> inventory_txns.id nullable
+
+
+Fields
+
+cost_date
+
+amount
+
+qty_basis nullable
+
+notes
+
+
+
+---
+
+9) cost_allocation_rules
+
+قواعد تحميل التكاليف غير المباشرة
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id nullable
+
+from_cost_center_id -> cost_centers.id
+
+to_cost_center_id -> cost_centers.id nullable
+
+cost_element_id -> cost_elements.id
+
+
+Fields
+
+allocation_method
+
+allocation_basis
+
+rate_value
+
+effective_from
+
+effective_to
+
+is_active
+
+
+allocation methods
+
+BY_QTY
+
+BY_DIRECT_LABOR_HOURS
+
+BY_MACHINE_HOURS
+
+BY_PERCENT
+
+BY_MATERIAL_COST
+
+
+
+---
+
+10) product_cost_snapshots
+
+لقطات تكلفة المنتج دي مهمة جدًا للتقارير والتسعير.
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id
+
+model_id -> product_models.id nullable
+
+sku_id -> skus.id nullable
+
+production_order_id -> production_orders.id nullable
+
+
+Fields
+
+snapshot_date
+
+material_cost
+
+labor_cost
+
+overhead_cost
+
+waste_cost
+
+total_cost
+
+cost_per_unit
+
+costing_method
+
+
+
+---
+
+هل كل مستند يعمل قيد تلقائي؟
+
+أيوه، وده هو الصح.
+
+اعمل Accounting Posting Layer أو Document Posting Engine.
+
+يعني:
+
+فاتورة بيع → قيد مبيعات + عميل + ضريبة لو موجودة + تكلفة بضاعة مباعة
+
+مرتجع بيع → قيد عكسي
+
+استلام شراء → قيد مخزون / مورد
+
+صرف خزنة → قيد خزنة / مصروف
+
+إنتاج تام → تحويل من WIP إلى Finished Goods
+
+استهلاك خامات → من مخزون خامات إلى تحت التشغيل WIP
+
+
+
+---
+
+أهم جداول الربط المحاسبي اللي أنصح تضيفها
+
+11) document_accounting_profiles
+
+تحديد الحسابات الافتراضية لكل نوع مستند
+
+PK
+
+id
+
+
+FK
+
+brand_id -> brands.id nullable
+
+
+Fields
+
+document_type
+
+event_code
+
+debit_account_id -> accounts.id
+
+credit_account_id -> accounts.id
+
+cost_center_id -> cost_centers.id nullable
+
+is_active
+
+
+أمثلة
+
+PURCHASE_RECEIPT / STOCK_IN
+
+SALES_INVOICE / REVENUE
+
+SALES_INVOICE / COGS
+
+TREASURY_PAYMENT / CASH_OUT
+
+PRODUCTION_ISSUE / RM_TO_WIP
+
+PRODUCTION_RECEIPT / WIP_TO_FG
+
+
+دي تخلي المحاسبة configurable بدل ما تكون متسلكة في الكود.
+
+
+---
+
+أهم قرار محاسبي لازم تحسمه من دلوقتي
+
+1) تقييم المخزون
+
+لازم تختار:
+
+Weighted Average ← الأنسب غالبًا لك
+
+FIFO
+
+Standard Cost
+
+
+أنا أرشح لك في البداية: Weighted Average للمخزون لأنه أبسط وأقوى لمصنع بالحجم ده.
+
+
+---
+
+2) تكلفة الإنتاج
+
+لازم تحدد هل هتشتغل:
+
+Actual Costing
+
+Standard Costing
+
+Hybrid
+
+
+الترشيح العملي:
+
+ابدأ بـ: Actual Material Cost + Standard Labor/Overhead ثم تطور بعدين.
+
+يعني:
+
+الخامة من الواقع
+
+الأجور والتحميلات بمعدلات معيارية
+
+بعدين تعمل variance analysis
+
+
+ده عملي جدًا ومش هيخنقك من أول يوم.
+
+
+---
+
+أهم الحسابات اللي لازم تكون موجودة في الشجرة
+
+أصول
+
+خزنة
+
+بنك
+
+عملاء
+
+مخزون خامات
+
+مخزون تحت التشغيل WIP
+
+مخزون إنتاج تام
+
+عهد
+
+مصروفات مقدمة
+
+
+التزامات
+
+موردون
+
+مصروفات مستحقة
+
+رواتب مستحقة
+
+
+إيرادات
+
+مبيعات
+
+خصم مسموح به
+
+مردودات مبيعات
+
+
+تكلفة ومصروفات
+
+تكلفة خامات مباشرة
+
+أجور مباشرة
+
+مصروفات صناعية غير مباشرة
+
+هالك إنتاج
+
+هالك قص
+
+إعادة تشغيل
+
+مصروفات بيع وتسويق
+
+مصروفات إدارية
+
+
+
+---
+
+العلاقات الجديدة المهمة
+
+المحاسبة
+
+account_types (1) ---- (N) accounts
+
+accounts (1) ---- (N) accounts عبر parent_account_id
+
+journal_entries (1) ---- (N) journal_entry_lines
+
+accounts (1) ---- (N) journal_entry_lines
+
+
+التكاليف
+
+cost_centers (1) ---- (N) cost_centers
+
+cost_centers (1) ---- (N) journal_entry_lines
+
+cost_elements (1) ---- (N) production_costs
+
+production_orders (1) ---- (N) production_costs
+
+
+الربط مع التشغيل
+
+sales_invoices (1) ---- (0..N) journal_entries
+
+purchase_receipts (1) ---- (0..N) journal_entries
+
+treasury_txns (1) ---- (0..N) journal_entries
+
+inventory_txns (1) ---- (0..N) journal_entries
+
+production_orders (1) ---- (0..N) journal_entries
+
+
+
+---
+
+تعديل مهم جدًا على ERD الحالي
+
+أقترح تضيف حقلين في الجداول المستندية والحركية:
+
+journal_entry_id nullable
+
+posting_status
+
+
+في الجداول زي:
+
+sales_invoices
+
+sales_returns
+
+purchase_receipts
+
+purchase_returns
+
+treasury_txns أو المستندات المولدة لها
+
+production_orders
+
+inventory_txns أحيانًا حسب فلسفة الربط
+
+
+لكن الأفضل غالبًا: تسيب الربط من ناحية journal_entries.source_type + source_id بدل ما تحشر FK مباشر في كل جدول.
+
+
+---
+
+هل تضيف الشجرة المحاسبية دلوقتي ولا بعدين؟
+
+دلوقتي. لسبب بسيط: لو أجلتها، هتعيد تصميم نص النظام بعدين.
+
+التشغيل من غير محاسبة ممكن يمشي شهرين.
+لكن أول ما تقول: “هاتلي ربحية الموديل ده”
+“هاتلي تكلفة الإنتاج الفعلية لشهر رمضان”
+“هاتلي الميزان”
+“هاتلي مديونية العملاء والموردين بدقة”
+هتكتشف إنك محتاج ترجع تبني القلب بعد ما خلصت الجسم.
+
+وده وجع دماغ ملوش أي لزوم.
+
+
+---
+
+لكن خليك ذكي: نفذها على مرحلتين
+
+المرحلة 1
+
+أضف:
+
+accounts
+
+account_types
+
+journal_entries
+
+journal_entry_lines
+
+cost_centers
+
+
+ودي كفاية لبدء محاسبة محترمة.
+
+المرحلة 2
+
+أضف:
+
+cost_elements
+
+production_costs
+
+cost_allocation_rules
+
+product_cost_snapshots
+
+تقارير الانحرافات والتحليل
+
+
+ده يخليك تبدأ بسرعة من غير ما تفتح على نفسك فرن شوية، وشواية شوية، وتنسى إنك لسه بتبني المصنع.
+
+
+---
+
+النسخة المختصرة من الحكم النهائي
+
+نعم، أضف:
+
+الشجرة المحاسبية
+
+القيود اليومية
+
+مراكز التكلفة
+
+طبقة ربط تلقائي بين المستندات والقيود
+
+
+ولا تضف من البداية نظام محاسبة معقد مبالغ فيه مثل:
+
+دفاتر أستاذ تفصيلية منفصلة كجداول يدوية
+
+إقفال محاسبي معقد جدًا
+
+محاسبة مصانع متشعبة جدًا
+
+Activity Based Costing من أول يوم
+
+
+ابدأ صح، لكن مش متورط.
+
+
+---
+
+توصية معمارية نهائية
+
+الـ ERP عندك يبقى مكوّن من 5 محاور:
+
+1. Operational Core
+مبيعات / مشتريات / إنتاج / مخازن / خزنة
+
+
+2. Accounting Core
+شجرة حسابات / قيود / أستاذ / ميزان مراجعة
+
+
+3. Costing Core
+مراكز تكلفة / عناصر تكلفة / تحميل / تكلفة أمر إنتاج
+
+
+4. Control Layer
+approval / posting / reverse / audit / archive
+
+
+5. Reporting Layer
+profitability / costing / inventory / treasury / annual discounts
+
+
+
+
+---
+
+أيوه، القرار الصحيح: ندخل المحاسبة والتكاليف من دلوقتي.
+مش رفاهية… دي العين اللي هتشوف بيها فلوس المصنع بدل ما تبص على التشغيل بعين واحدة.
+
+لو تحب، أحوّل لك هذا فورًا إلى ERD محاسبي تكميلي منظم بنفس أسلوبك: الجداول + FK + cardinality + القيود المنطقية.
+
+أيوه، قبل ما نزود المحاسبة، لازم نسأل السؤال الصح:
+
+إيه الناقص من الأساسيات أصلًا في الـ ERP الحالي؟
+
+الإجابة الصريحة:
+الهيكل اللي عندك قوي جدًا، لكنه لسه ناقص شوية طبقات أساسية حرجة لو عايزه يبقى نظام إنتاج حقيقي، مش مجرد ERD جميل متأنق لابس بدلة.
+
+الناقص من الأساسيات عندك ينقسم إلى 8 أجزاء:
+
+
+---
+
+1) دورة المستندات نفسها ناقصة
+
+أنت عندك جداول للمشتريات والمبيعات والإنتاج… لكن Lifecycle المستند لسه مش مكتمل بما يكفي.
+
+الناقص هنا:
+
+أ) حالات المستندات بشكل منضبط
+
+لازم كل مستند مهم يبقى له Workflow واضح:
+
+DRAFT
+
+PENDING_APPROVAL
+
+APPROVED
+
+POSTED
+
+CANCELED
+
+REVERSED
+
+CLOSED
+
+
+دلوقتي عندك status في كذا جدول، لكن من غير قاموس موحد ومعنى واضح لكل حالة، هتدخل في فوضى.
+
+ب) موافقات واعتمادات
+
+لازم تضيف طبقة:
+
+مين أنشأ
+
+مين راجع
+
+مين اعتمد
+
+مين بوست
+
+مين ألغى
+
+سبب الإلغاء
+
+
+ج) الترقيم الرسمي للمستندات
+
+وجود invoice_no / po_no / receipt_no كويس، لكن الناقص:
+
+نظام numbering series
+
+حسب الماركة
+
+حسب نوع المستند
+
+حسب السنة/الشهر لو محتاج
+
+مع منع التكرار والثغرات غير المبررة
+
+
+جداول مقترحة:
+
+document_number_series
+
+document_status_history
+
+approval_workflows
+
+approval_workflow_steps
+
+document_approvals
+
+
+
+---
+
+2) الفروع / المواقع / المواقع التخزينية الداخلية
+
+أنت عندك brands وwarehouses، لكن غالبًا ناقصك التفصيل الحقيقي للمكان.
+
+الناقص:
+
+أ) فروع أو مواقع تشغيل
+
+لو عندك:
+
+مصنع
+
+مكتب بيع
+
+مخزن مركزي
+
+معرض
+
+نقطة توزيع
+
+
+لازم يبقى فيه:
+
+locations أو branches
+
+
+ب) مواقع داخل المخزن
+
+المخزن الواحد في الحقيقة مش صندوق رز واحد:
+
+Rack
+
+Shelf
+
+Bin
+
+Zone
+
+
+لو ما ضفتش ده، هتعرف عندك خامة… لكن مش هتعرف فين بالضبط.
+
+جداول مقترحة:
+
+branches
+
+warehouse_zones
+
+warehouse_bins
+
+stock_lots لو هتمسك lot/batch
+
+
+
+---
+
+3) إدارة المخزون نفسها لسه ناقصها أجزاء حرجة
+
+عندك inventory_txns وinventory_balances، وده ممتاز.
+لكن في الأساسيات لسه ناقص:
+
+أ) أنواع الحركات المرجعية
+
+لازم جدول مرجعي:
+
+inventory_txn_types
+
+
+بدل ما txn_type يبقى نص حر يتدلع على مزاج المطور.
+
+أمثلة:
+
+PURCHASE_RECEIPT
+
+SALES_ISSUE
+
+SALES_RETURN
+
+PURCHASE_RETURN
+
+PRODUCTION_ISSUE
+
+PRODUCTION_RECEIPT
+
+ADJUSTMENT_IN
+
+ADJUSTMENT_OUT
+
+TRANSFER_IN
+
+TRANSFER_OUT
+
+OPENING_BALANCE
+
+
+
+---
+
+ب) تحويلات بين المخازن
+
+دي أساسية جدًا ومش شايفها صريحة.
+
+لازم:
+
+stock_transfers
+
+stock_transfer_items
+
+
+لأن النقل بين مخزن ومخزن مش مجرد حركتين وخلاص،
+لازم مستند واحد يمسك:
+
+المصدر
+
+الوجهة
+
+السبب
+
+البنود
+
+الاستلام الفعلي
+
+
+
+---
+
+ج) الجرد والتسويات
+
+وده أساسي جدًا جدًا.
+
+لازم:
+
+جرد دوري
+
+جرد مفاجئ
+
+فروق جرد
+
+تسوية بالعجز أو الزيادة
+
+
+جداول مقترحة:
+
+stock_counts
+
+stock_count_items
+
+inventory_adjustments
+
+inventory_adjustment_items
+
+
+
+---
+
+د) اللوت / الباتش / الرول / التشغيلات
+
+في مصنع أقمشة ولانجيري، أحيانًا لازم تعرف:
+
+الرول ده من أنهي شراء
+
+الدفعة دي من أنهي تشغيل
+
+هل فيه عيب في دفعة محددة
+
+
+لو محتاج traceability حقيقي، ضيف:
+
+inventory_lots
+
+أو وسّع cutting_rolls وpurchase_receipt_items بربط batch/lot
+
+
+
+---
+
+4) المبيعات ناقصها دورة الطلب قبل الفاتورة
+
+ودي نقطة مهمة جدًا.
+
+أنت عندك:
+
+sales_invoices لكن في الواقع البيزنس غالبًا بيمر بـ:
+
+
+1. عرض سعر
+
+
+2. طلب بيع
+
+
+3. تخصيص/حجز
+
+
+4. شحن
+
+
+5. فاتورة
+
+
+6. تحصيل
+
+
+
+لو بدأت مباشرة من الفاتورة، هتلاقي الدنيا ماشية… لحد ما أول عميل يقول: “احجزلي البضاعة” أو “ابعتلي عرض” أو “جزء اتشحن والباقي لا”
+
+الناقص:
+
+sales_quotes
+
+sales_quote_items
+
+sales_orders
+
+sales_order_items
+
+sales_order_allocations
+
+
+
+---
+
+5) المشتريات ناقصها الطلب الداخلي قبل أمر الشراء
+
+نفس الفكرة.
+
+في الحقيقة العملية الصحيحة غالبًا:
+
+1. طلب شراء داخلي
+
+
+2. اعتماد
+
+
+3. RFQ أحيانًا
+
+
+4. أمر شراء
+
+
+5. استلام
+
+
+6. فاتورة مورد
+
+
+7. سداد
+
+
+
+أنت بدأت من purchase_orders، وده مقبول كبداية، لكن لسه ناقص الأساس الإداري.
+
+الجداول الناقصة:
+
+purchase_requests
+
+purchase_request_items
+
+supplier_quotations لو عايز مقارنة أسعار
+
+supplier_quotation_items
+
+
+
+---
+
+6) الإنتاج ناقصه مراحل التشغيل الفعلية
+
+أنت عندك:
+
+production_orders
+
+cutting_orders
+
+production_material_consumptions
+
+production_outputs
+
+
+ده جيد، لكن لسه خشن شوية لمصنع حقيقي.
+
+الناقص:
+
+أ) تعريف مراحل التشغيل
+
+مثلاً:
+
+قص
+
+خياطة
+
+تركيب
+
+تشطيب
+
+تعبئة
+
+
+ب) أوامر تشغيل أو تنفيذ على مستوى المرحلة
+
+عشان تعرف:
+
+المرحلة دي بدأت إمتى
+
+اتعمل فيها كام
+
+مين اشتغل
+
+كام مرفوض
+
+كام rework
+
+الزمن الفعلي
+
+
+جداول مقترحة:
+
+production_routings
+
+production_routing_steps
+
+job_tickets أو work_orders
+
+job_ticket_outputs
+
+job_ticket_labor
+
+
+لو ما ضفتش ده، الإنتاج هيبقى صندوق أسود: دخل خام، خرج منتج، وربنا يبارك.
+
+
+---
+
+7) الجودة QC ناقصة تقريبًا
+
+وده نقص أساسي، مش رفاهية.
+
+في مصنع ملابس لازم تقدر تسجل:
+
+فحص خامات واردة
+
+فحص أثناء التشغيل
+
+فحص منتج نهائي
+
+أسباب الرفض
+
+درجات العيوب
+
+قبول / رفض / rework
+
+
+الجداول المقترحة:
+
+qc_inspections
+
+qc_inspection_items
+
+defect_codes
+
+rework_orders أو rework_logs
+
+
+بدون الجودة، الهالك هيبقى رقم، لكن مش هتعرف سببه.
+وساعتها المصنع يبقى بينزف وإنت ماسك منديل ورق.
+
+
+---
+
+8) الضرائب والعملات والوحدات التحويلية
+
+دي من الأساسيات لو عايز النظام يعيش، مش يشتغل يومين ويتخبط.
+
+أ) الضرائب
+
+خصوصًا لو هتطلع فواتير رسمية أو تتعامل محاسبيًا باحترام.
+
+جداول:
+
+tax_codes
+
+tax_rates
+
+document_taxes
+
+
+
+---
+
+ب) العملات
+
+عندك currency_code كنص، لكن الأحسن:
+
+currencies
+
+exchange_rates
+
+
+حتى لو شغلك بالجنيه فقط الآن، من الحكمة تبني صح.
+
+
+---
+
+ج) تحويلات وحدات القياس
+
+مهم جدًا في الخامات:
+
+متر
+
+رول
+
+كيلو
+
+قطعة
+
+باكت
+
+
+لازم تعرف:
+
+1 رول = كام متر
+
+1 كرتونة = كام قطعة
+
+
+الجداول:
+
+uom_conversions
+
+material_uom_conversions
+
+
+
+---
+
+9) جهات الاتصال والعناوين التفصيلية
+
+customers وsuppliers عندهم phone/address فقط.
+ده قليل.
+
+الأفضل:
+
+أكتر من رقم
+
+أكتر من عنوان
+
+شخص مسؤول
+
+عنوان شحن
+
+عنوان فاتورة
+
+محافظة / مدينة / منطقة
+
+
+الجداول:
+
+customer_contacts
+
+customer_addresses
+
+supplier_contacts
+
+supplier_addresses
+
+
+
+---
+
+10) إدارة المرفقات والملفات
+
+أساسي جدًا.
+
+ممكن تحتاج تربط ملفات بـ:
+
+أمر شراء
+
+فاتورة
+
+عميل
+
+موديل
+
+BOM
+
+فحص جودة
+
+
+جدول مقترح:
+
+attachments
+
+
+Fields
+
+entity_type
+
+entity_id
+
+file_name
+
+file_url
+
+mime_type
+
+uploaded_by
+
+
+
+---
+
+11) الإشعارات والمهام والتنبيهات
+
+دي من الأساسيات التشغيلية الحديثة.
+
+مثلًا:
+
+مورد اتأخر
+
+عميل له مديونية
+
+فاتورة قربت تستحق
+
+دعم مالي مستحق
+
+خامة وصلت reorder point
+
+أمر إنتاج متأخر
+
+
+جداول:
+
+notifications
+
+tasks
+
+task_comments
+
+alert_rules
+
+
+
+---
+
+12) حدود إعادة الطلب والتخطيط الشرائي
+
+مهم جدًا للمخزون والخامات.
+
+الجداول:
+
+stock_reorder_rules
+
+
+Fields
+
+stock_item_id
+
+warehouse_id
+
+min_qty
+
+max_qty
+
+reorder_point
+
+reorder_qty
+
+lead_time_days
+
+
+بدونها هتفضل تشتغل بطريقة: “يا جماعة القماش خلص؟”
+وده مش ERP، ده نداء استغاثة.
+
+
+---
+
+13) العملاء والموردين: الحسابات المالية التشغيلية
+
+أساسي جدًا لو هتكمل صح.
+
+العملاء
+
+ينقصك:
+
+حد ائتماني
+
+فترة سداد
+
+وقف بيع لو تجاوز الحد
+
+تصنيف العميل
+
+مندوب مسؤول
+
+المنطقة
+
+
+الموردين
+
+ينقصك:
+
+شروط الدفع
+
+مهلة التوريد
+
+تقييم المورد
+
+نوع التوريد
+
+
+حقول أو جداول مقترحة:
+
+credit_limit
+
+payment_terms
+
+delivery_lead_time_days
+
+customer_classes
+
+supplier_evaluations
+
+
+
+---
+
+14) تسعير المبيعات نفسه ناقصه طبقة قواعد
+
+عندك price_lists ممتاز.
+لكن ينقصك:
+
+صلاحية حسب عميل أو فئة عميل
+
+حد أدنى للسعر
+
+منع البيع تحت التكلفة أو تحت حد معين
+
+سياسات خصم
+
+عروض مؤقتة
+
+
+جداول:
+
+discount_policies
+
+customer_price_list_assignments
+
+promotions
+
+
+
+---
+
+15) الربط بين الشحن والفاتورة لسه بسيط جدًا
+
+shipping_orders موجود، لكن ناقصه شوية عضلات:
+
+شركة الشحن
+
+مندوب
+
+رقم بوليصة
+
+COD
+
+رسوم الشحن
+
+حالة التحصيل
+
+تاريخ التسوية
+
+محاولة التسليم
+
+
+الجداول المقترحة:
+
+shipping_providers
+
+shipping_tracking_events
+
+shipping_settlements
+
+
+
+---
+
+16) في الأساسيات المرجعية نفسها فيه شوية نقص
+
+مقترحات:
+
+countries
+
+governorates
+
+cities
+
+payment_terms
+
+departments
+
+reason_codes
+
+document_types
+
+status_codes
+
+
+دي بتقلل النصوص الحرة اللي بعدين تقلب النظام لطبق مكرونة متشابك.
+
+
+---
+
+الأهم من كل ده: ما هو “الناقص الحرِج” فعلًا؟
+
+لو رتبتهولك بالأولوية، فالناقص الأساسي الأهم قبل أي توسع هو:
+
+أولوية 1 — لازم يضاف فورًا
+
+1. Workflow + approvals + status history
+
+
+2. Document numbering series
+
+
+3. Stock transfers
+
+
+4. Stock counts / inventory adjustments
+
+
+5. Sales orders قبل الفاتورة
+
+
+6. Purchase requests قبل أمر الشراء
+
+
+7. QC inspections
+
+
+8. UOM conversions
+
+
+9. Branches / locations
+
+
+10. Attachments
+
+
+
+
+---
+
+أولوية 2 — مهمة جدًا بعدهم مباشرة
+
+1. Routing / work orders للإنتاج
+
+
+2. Reorder rules
+
+
+3. Taxes
+
+
+4. Currencies / exchange rates
+
+
+5. Contacts / addresses
+
+
+6. Shipping providers + tracking
+
+
+7. Discount policies
+
+
+8. Payment terms / credit limits
+
+
+
+
+---
+
+أولوية 3 — بعدها ندخل المحاسبة والتكاليف بقوة
+
+1. Chart of accounts
+
+
+2. Journal entries
+
+
+3. Cost centers
+
+
+4. Cost elements
+
+
+5. Posting engine
+
+
+6. Product cost snapshots
+
+
+
+
+---
+
+الخلاصة الصافية
+
+الـ ERD الحالي ليس ناقصًا من ناحية الحجم، لكنه ناقص من ناحية العمود الفقري التشغيلي في 6 نقاط قاتلة:
+
+دورة المستندات
+
+الطلبات قبل التنفيذ
+
+التحويلات والجرد والتسويات
+
+الجودة
+
+مواقع التشغيل والمخازن
+
+قواعد التشغيل المرجعية
+
+
+يعني عندك أعضاء الجسم موجودة،
+لكن لسه ناقص:
+
+المفاصل
+
+الأعصاب
+
+والدورة الدموية
+
+
+وده الفرق بين نظام “يشتغل”
+ونظام “يستحمل الشغل”.
+
+الأفضل خطوة بعد كده:
+أرتب لك الناقص من الأساسيات فقط في قائمة تنفيذية نهائية:
+الجداول التي يجب إضافتها الآن، والممكن تأجيله، والممنوع إضافته حاليًا حتى لا يتضخم النظام.
+
+
+الخلاصة التنفيذية (كلمة واحدة)
+إبني النظام كده:
+المرحلة 1 (الآن)
+تشغيل + مخزون + مستندات + طلبات + جرد + تحويلات
+المرحلة 2
+تنظيم + تحسين + تتبع + ضبط
+المرحلة 3
+محاسبة + تكاليف + تقارير تقيلة
+أهم نصيحة هندسية ليك
+لو حاولت تبني كل حاجة مرة واحدة:
+هتغرق في بحر من الجداول…
+والنظام مش هيطلع للنور.
+لكن لو بنيت بالترتيب ده:
+هتطلع نظام حي… بيتنفس… ويتطور معاك.
+
+
+تمام.
+أديك SQL DDL Production Ready للـ Core الناقص فقط، ومكتوب على أساس PostgreSQL بشكل نظيف وقابل للتوسع، مع:
+
+naming conventions ثابتة
+
+FK / unique / check constraints
+
+indexes عملية
+
+soft delete حيث ينفع
+
+بدون تعقيد مبالغ فيه
+
+
+سأرتبه كحزمة تنفيذية واحدة، ثم أختم لك بترتيب التطبيق الفعلي.
+
+
+---
+
+افتراضات أساسية قبل الـ DDL
+
+1) قاعدة البيانات
+
+PostgreSQL 15+
+
+امتداد:
+
+
+create extension if not exists pgcrypto;
+
+2) الـ UUID
+
+أنت طلبت UUIDv7، وده ممتاز.
+لكن PostgreSQL القياسي غالبًا لن يولده built-in في كل البيئات، لذلك عندي هنا:
+
+العمود من نوع uuid
+
+الافتراضي gen_random_uuid()
+
+
+والأفضل إنتاجيًا:
+
+توليد UUIDv7 من التطبيق
+
+أو من DB function لو وفرتها لاحقًا
+
+
+
+---
+
+Naming Convention المعتمد
+
+الجداول: snake_case جمع
+
+PK: id
+
+FK: <table>_id
+
+unique constraints: uq_<table>_<columns>
+
+check constraints: ck_<table>_<name>
+
+foreign keys: fk_<table>_<column>
+
+indexes: ix_<table>_<columns>
+
+
+
+---
+
+0) أعمدة الميتا المشتركة
+
+أنا لن أعمل inheritance أو tricks غريبة.
+سنكررها بوضوح في الجداول الحرجة.
+
+الحقول المشتركة المستخدمة هنا:
+
+id
+
+created_at
+
+created_by
+
+updated_at
+
+updated_by
+
+deleted_at
+
+deleted_by
+
+delete_reason
+
+row_version
+
+
+
+---
+
+1) document_number_series
+
+مسؤول عن ترقيم المستندات.
+
+create table if not exists document_number_series (
+    id uuid primary key default gen_random_uuid(),
+
+    brand_id uuid null,
+    branch_id uuid null,
+
+    document_type varchar(50) not null,
+    series_code varchar(50) not null,
+    prefix varchar(30) null,
+    suffix varchar(30) null,
+    padding_length integer not null default 6,
+    next_number bigint not null default 1,
+    reset_policy varchar(20) not null default 'YEARLY',
+    fiscal_year integer null,
+    is_active boolean not null default true,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint ck_document_number_series_document_type
+        check (document_type in (
+            'SALES_ORDER',
+            'SALES_INVOICE',
+            'PURCHASE_REQUEST',
+            'PURCHASE_ORDER',
+            'PURCHASE_RECEIPT',
+            'STOCK_TRANSFER',
+            'STOCK_COUNT',
+            'INVENTORY_ADJUSTMENT',
+            'QC_INSPECTION'
+        )),
+
+    constraint ck_document_number_series_reset_policy
+        check (reset_policy in ('NONE', 'YEARLY', 'MONTHLY')),
+
+    constraint ck_document_number_series_padding_length
+        check (padding_length between 1 and 20),
+
+    constraint ck_document_number_series_next_number
+        check (next_number >= 1),
+
+    constraint uq_document_number_series_active_key
+        unique (brand_id, branch_id, document_type, series_code, fiscal_year)
+);
+
+Indexes
+
+create index if not exists ix_document_number_series_lookup
+    on document_number_series (brand_id, branch_id, document_type, is_active)
+    where deleted_at is null;
+
+
+---
+
+2) document_status_history
+
+يسجل انتقالات الحالة لكل مستند.
+
+create table if not exists document_status_history (
+    id uuid primary key default gen_random_uuid(),
+
+    brand_id uuid null,
+    document_type varchar(50) not null,
+    document_id uuid not null,
+
+    old_status varchar(30) null,
+    new_status varchar(30) not null,
+    change_reason text null,
+
+    changed_at timestamptz not null default now(),
+    changed_by uuid null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint ck_document_status_history_document_type
+        check (document_type in (
+            'SALES_ORDER',
+            'SALES_INVOICE',
+            'PURCHASE_REQUEST',
+            'PURCHASE_ORDER',
+            'PURCHASE_RECEIPT',
+            'STOCK_TRANSFER',
+            'STOCK_COUNT',
+            'INVENTORY_ADJUSTMENT',
+            'QC_INSPECTION'
+        )),
+
+    constraint ck_document_status_history_new_status
+        check (new_status in (
+            'DRAFT',
+            'PENDING_APPROVAL',
+            'APPROVED',
+            'POSTED',
+            'PARTIALLY_POSTED',
+            'CANCELED',
+            'REVERSED',
+            'CLOSED'
+        )),
+
+    constraint ck_document_status_history_old_status
+        check (
+            old_status is null or old_status in (
+                'DRAFT',
+                'PENDING_APPROVAL',
+                'APPROVED',
+                'POSTED',
+                'PARTIALLY_POSTED',
+                'CANCELED',
+                'REVERSED',
+                'CLOSED'
+            )
+        )
+);
+
+Indexes
+
+create index if not exists ix_document_status_history_doc
+    on document_status_history (document_type, document_id, changed_at desc);
+
+create index if not exists ix_document_status_history_brand
+    on document_status_history (brand_id, changed_at desc);
+
+
+---
+
+3) branches
+
+الفروع / المواقع التشغيلية.
+
+create table if not exists branches (
+    id uuid primary key default gen_random_uuid(),
+
+    company_id uuid not null,
+    code varchar(30) not null,
+    name varchar(150) not null,
+    branch_type varchar(30) not null default 'OPERATIONS',
+    phone varchar(30) null,
+    address text null,
+    is_active boolean not null default true,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_branches_company_id
+        foreign key (company_id) references companies(id),
+
+    constraint ck_branches_branch_type
+        check (branch_type in (
+            'FACTORY',
+            'WAREHOUSE',
+            'SHOWROOM',
+            'OFFICE',
+            'OPERATIONS'
+        )),
+
+    constraint uq_branches_company_code
+        unique (company_id, code)
+);
+
+Indexes
+
+create index if not exists ix_branches_company_active
+    on branches (company_id, is_active)
+    where deleted_at is null;
+
+
+---
+
+4) inventory_txn_types
+
+مرجعية لأنواع حركة المخزون.
+
+create table if not exists inventory_txn_types (
+    id uuid primary key default gen_random_uuid(),
+
+    code varchar(50) not null,
+    name varchar(150) not null,
+    direction varchar(10) not null,
+    affects_cost boolean not null default true,
+    is_system boolean not null default false,
+    is_active boolean not null default true,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint ck_inventory_txn_types_direction
+        check (direction in ('IN', 'OUT', 'BOTH')),
+
+    constraint uq_inventory_txn_types_code
+        unique (code)
+);
+
+Seed مقترح
+
+insert into inventory_txn_types (code, name, direction, affects_cost, is_system)
+values
+('OPENING_BALANCE',      'Opening Balance',        'IN',   true,  true),
+('PURCHASE_RECEIPT',     'Purchase Receipt',       'IN',   true,  true),
+('PURCHASE_RETURN',      'Purchase Return',        'OUT',  true,  true),
+('SALES_ISSUE',          'Sales Issue',            'OUT',  true,  true),
+('SALES_RETURN',         'Sales Return',           'IN',   true,  true),
+('PRODUCTION_ISSUE',     'Production Issue',       'OUT',  true,  true),
+('PRODUCTION_RECEIPT',   'Production Receipt',     'IN',   true,  true),
+('TRANSFER_OUT',         'Transfer Out',           'OUT',  false, true),
+('TRANSFER_IN',          'Transfer In',            'IN',   false, true),
+('ADJUSTMENT_IN',        'Adjustment In',          'IN',   true,  true),
+('ADJUSTMENT_OUT',       'Adjustment Out',         'OUT',  true,  true),
+('QC_HOLD_IN',           'QC Hold In',             'IN',   false, true),
+('QC_HOLD_OUT',          'QC Hold Out',            'OUT',  false, true)
+on conflict (code) do nothing;
+
+
+---
+
+5) stock_transfers
+
+مستند تحويل مخزني.
+
+create table if not exists stock_transfers (
+    id uuid primary key default gen_random_uuid(),
+
+    brand_id uuid not null,
+    branch_id uuid null,
+
+    transfer_no varchar(50) not null,
+    transfer_date date not null,
+    from_warehouse_id uuid not null,
+    to_warehouse_id uuid not null,
+
+    status varchar(30) not null default 'DRAFT',
+    notes text null,
+
+    approved_at timestamptz null,
+    approved_by uuid null,
+    posted_at timestamptz null,
+    posted_by uuid null,
+    canceled_at timestamptz null,
+    canceled_by uuid null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_stock_transfers_brand_id
+        foreign key (brand_id) references brands(id),
+
+    constraint fk_stock_transfers_branch_id
+        foreign key (branch_id) references branches(id),
+
+    constraint fk_stock_transfers_from_warehouse_id
+        foreign key (from_warehouse_id) references warehouses(id),
+
+    constraint fk_stock_transfers_to_warehouse_id
+        foreign key (to_warehouse_id) references warehouses(id),
+
+    constraint ck_stock_transfers_status
+        check (status in (
+            'DRAFT',
+            'PENDING_APPROVAL',
+            'APPROVED',
+            'POSTED',
+            'CANCELED'
+        )),
+
+    constraint ck_stock_transfers_different_warehouses
+        check (from_warehouse_id <> to_warehouse_id),
+
+    constraint uq_stock_transfers_brand_transfer_no
+        unique (brand_id, transfer_no)
+);
+
+Indexes
+
+create index if not exists ix_stock_transfers_brand_date
+    on stock_transfers (brand_id, transfer_date desc);
+
+create index if not exists ix_stock_transfers_from_wh
+    on stock_transfers (from_warehouse_id, transfer_date desc);
+
+create index if not exists ix_stock_transfers_to_wh
+    on stock_transfers (to_warehouse_id, transfer_date desc);
+
+
+---
+
+6) stock_transfer_items
+
+بنود التحويل.
+
+create table if not exists stock_transfer_items (
+    id uuid primary key default gen_random_uuid(),
+
+    stock_transfer_id uuid not null,
+    line_no integer not null,
+    stock_item_id uuid not null,
+    uom_id uuid not null,
+    qty numeric(18,4) not null,
+    received_qty numeric(18,4) not null default 0,
+    notes text null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_stock_transfer_items_stock_transfer_id
+        foreign key (stock_transfer_id) references stock_transfers(id) on delete cascade,
+
+    constraint fk_stock_transfer_items_stock_item_id
+        foreign key (stock_item_id) references stock_items(id),
+
+    constraint fk_stock_transfer_items_uom_id
+        foreign key (uom_id) references units_of_measure(id),
+
+    constraint ck_stock_transfer_items_qty
+        check (qty > 0),
+
+    constraint ck_stock_transfer_items_received_qty
+        check (received_qty >= 0 and received_qty <= qty),
+
+    constraint uq_stock_transfer_items_line
+        unique (stock_transfer_id, line_no)
+);
+
+Indexes
+
+create index if not exists ix_stock_transfer_items_stock_item
+    on stock_transfer_items (stock_item_id);
+
+create index if not exists ix_stock_transfer_items_transfer
+    on stock_transfer_items (stock_transfer_id);
+
+
+---
+
+7) stock_counts
+
+مستند الجرد.
+
+create table if not exists stock_counts (
+    id uuid primary key default gen_random_uuid(),
+
+    brand_id uuid not null,
+    branch_id uuid null,
+    warehouse_id uuid not null,
+
+    count_no varchar(50) not null,
+    count_date date not null,
+    status varchar(30) not null default 'DRAFT',
+    count_scope varchar(20) not null default 'FULL',
+    notes text null,
+
+    approved_at timestamptz null,
+    approved_by uuid null,
+    posted_at timestamptz null,
+    posted_by uuid null,
+    canceled_at timestamptz null,
+    canceled_by uuid null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_stock_counts_brand_id
+        foreign key (brand_id) references brands(id),
+
+    constraint fk_stock_counts_branch_id
+        foreign key (branch_id) references branches(id),
+
+    constraint fk_stock_counts_warehouse_id
+        foreign key (warehouse_id) references warehouses(id),
+
+    constraint ck_stock_counts_status
+        check (status in (
+            'DRAFT',
+            'PENDING_APPROVAL',
+            'APPROVED',
+            'POSTED',
+            'CANCELED'
+        )),
+
+    constraint ck_stock_counts_scope
+        check (count_scope in ('FULL', 'PARTIAL')),
+
+    constraint uq_stock_counts_brand_count_no
+        unique (brand_id, count_no)
+);
+
+Indexes
+
+create index if not exists ix_stock_counts_brand_date
+    on stock_counts (brand_id, count_date desc);
+
+create index if not exists ix_stock_counts_warehouse_date
+    on stock_counts (warehouse_id, count_date desc);
+
+
+---
+
+8) stock_count_items
+
+بنود الجرد.
+
+create table if not exists stock_count_items (
+    id uuid primary key default gen_random_uuid(),
+
+    stock_count_id uuid not null,
+    line_no integer not null,
+    stock_item_id uuid not null,
+    system_qty numeric(18,4) not null default 0,
+    counted_qty numeric(18,4) not null,
+    variance_qty numeric(18,4) generated always as (counted_qty - system_qty) stored,
+    uom_id uuid not null,
+    notes text null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_stock_count_items_stock_count_id
+        foreign key (stock_count_id) references stock_counts(id) on delete cascade,
+
+    constraint fk_stock_count_items_stock_item_id
+        foreign key (stock_item_id) references stock_items(id),
+
+    constraint fk_stock_count_items_uom_id
+        foreign key (uom_id) references units_of_measure(id),
+
+    constraint ck_stock_count_items_system_qty
+        check (system_qty >= 0),
+
+    constraint ck_stock_count_items_counted_qty
+        check (counted_qty >= 0),
+
+    constraint uq_stock_count_items_line
+        unique (stock_count_id, line_no),
+
+    constraint uq_stock_count_items_stock_item
+        unique (stock_count_id, stock_item_id)
+);
+
+Indexes
+
+create index if not exists ix_stock_count_items_stock_item
+    on stock_count_items (stock_item_id);
+
+create index if not exists ix_stock_count_items_variance
+    on stock_count_items (stock_count_id, variance_qty);
+
+
+---
+
+9) inventory_adjustments
+
+مستند التسوية الناتج عن الجرد أو التصحيح الإداري.
+
+create table if not exists inventory_adjustments (
+    id uuid primary key default gen_random_uuid(),
+
+    brand_id uuid not null,
+    branch_id uuid null,
+    warehouse_id uuid not null,
+    stock_count_id uuid null,
+
+    adjustment_no varchar(50) not null,
+    adjustment_date date not null,
+    adjustment_reason varchar(30) not null,
+    status varchar(30) not null default 'DRAFT',
+    notes text null,
+
+    approved_at timestamptz null,
+    approved_by uuid null,
+    posted_at timestamptz null,
+    posted_by uuid null,
+    canceled_at timestamptz null,
+    canceled_by uuid null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_inventory_adjustments_brand_id
+        foreign key (brand_id) references brands(id),
+
+    constraint fk_inventory_adjustments_branch_id
+        foreign key (branch_id) references branches(id),
+
+    constraint fk_inventory_adjustments_warehouse_id
+        foreign key (warehouse_id) references warehouses(id),
+
+    constraint fk_inventory_adjustments_stock_count_id
+        foreign key (stock_count_id) references stock_counts(id),
+
+    constraint ck_inventory_adjustments_adjustment_reason
+        check (adjustment_reason in (
+            'COUNT_VARIANCE',
+            'DAMAGE',
+            'LOSS',
+            'EXCESS',
+            'OPENING_CORRECTION',
+            'ADMIN_CORRECTION'
+        )),
+
+    constraint ck_inventory_adjustments_status
+        check (status in (
+            'DRAFT',
+            'PENDING_APPROVAL',
+            'APPROVED',
+            'POSTED',
+            'CANCELED'
+        )),
+
+    constraint uq_inventory_adjustments_brand_adjustment_no
+        unique (brand_id, adjustment_no)
+);
+
+Indexes
+
+create index if not exists ix_inventory_adjustments_brand_date
+    on inventory_adjustments (brand_id, adjustment_date desc);
+
+create index if not exists ix_inventory_adjustments_warehouse_date
+    on inventory_adjustments (warehouse_id, adjustment_date desc);
+
+
+---
+
+10) inventory_adjustment_items
+
+بنود التسوية.
+
+create table if not exists inventory_adjustment_items (
+    id uuid primary key default gen_random_uuid(),
+
+    inventory_adjustment_id uuid not null,
+    line_no integer not null,
+    stock_item_id uuid not null,
+    uom_id uuid not null,
+    qty numeric(18,4) not null,
+    direction varchar(3) not null,
+    unit_cost numeric(18,6) null,
+    notes text null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_inventory_adjustment_items_inventory_adjustment_id
+        foreign key (inventory_adjustment_id) references inventory_adjustments(id) on delete cascade,
+
+    constraint fk_inventory_adjustment_items_stock_item_id
+        foreign key (stock_item_id) references stock_items(id),
+
+    constraint fk_inventory_adjustment_items_uom_id
+        foreign key (uom_id) references units_of_measure(id),
+
+    constraint ck_inventory_adjustment_items_qty
+        check (qty > 0),
+
+    constraint ck_inventory_adjustment_items_direction
+        check (direction in ('IN', 'OUT')),
+
+    constraint ck_inventory_adjustment_items_unit_cost
+        check (unit_cost is null or unit_cost >= 0),
+
+    constraint uq_inventory_adjustment_items_line
+        unique (inventory_adjustment_id, line_no)
+);
+
+Indexes
+
+create index if not exists ix_inventory_adjustment_items_stock_item
+    on inventory_adjustment_items (stock_item_id);
+
+
+---
+
+11) sales_orders
+
+طلبات البيع قبل الفاتورة.
+
+create table if not exists sales_orders (
+    id uuid primary key default gen_random_uuid(),
+
+    brand_id uuid not null,
+    branch_id uuid null,
+    customer_id uuid not null,
+    warehouse_id uuid null,
+
+    sales_order_no varchar(50) not null,
+    order_date date not null,
+    requested_delivery_date date null,
+    status varchar(30) not null default 'DRAFT',
+    currency_code varchar(3) not null default 'EGP',
+
+    gross_total numeric(18,2) not null default 0,
+    total_discount numeric(18,2) not null default 0,
+    net_total numeric(18,2) not null default 0,
+
+    notes text null,
+
+    approved_at timestamptz null,
+    approved_by uuid null,
+    posted_at timestamptz null,
+    posted_by uuid null,
+    canceled_at timestamptz null,
+    canceled_by uuid null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_sales_orders_brand_id
+        foreign key (brand_id) references brands(id),
+
+    constraint fk_sales_orders_branch_id
+        foreign key (branch_id) references branches(id),
+
+    constraint fk_sales_orders_customer_id
+        foreign key (customer_id) references customers(id),
+
+    constraint fk_sales_orders_warehouse_id
+        foreign key (warehouse_id) references warehouses(id),
+
+    constraint ck_sales_orders_status
+        check (status in (
+            'DRAFT',
+            'PENDING_APPROVAL',
+            'APPROVED',
+            'PARTIALLY_FULFILLED',
+            'FULFILLED',
+            'CANCELED',
+            'CLOSED'
+        )),
+
+    constraint ck_sales_orders_currency_code
+        check (char_length(currency_code) = 3),
+
+    constraint ck_sales_orders_amounts
+        check (
+            gross_total >= 0
+            and total_discount >= 0
+            and net_total >= 0
+            and gross_total >= total_discount
+        ),
+
+    constraint uq_sales_orders_brand_no
+        unique (brand_id, sales_order_no)
+);
+
+Indexes
+
+create index if not exists ix_sales_orders_brand_date
+    on sales_orders (brand_id, order_date desc);
+
+create index if not exists ix_sales_orders_customer_date
+    on sales_orders (customer_id, order_date desc);
+
+create index if not exists ix_sales_orders_status
+    on sales_orders (brand_id, status);
+
+
+---
+
+12) sales_order_items
+
+بنود طلب البيع.
+
+create table if not exists sales_order_items (
+    id uuid primary key default gen_random_uuid(),
+
+    sales_order_id uuid not null,
+    line_no integer not null,
+    sku_id uuid not null,
+    qty numeric(18,4) not null,
+    reserved_qty numeric(18,4) not null default 0,
+    fulfilled_qty numeric(18,4) not null default 0,
+
+    unit_price numeric(18,2) not null,
+    discount_type varchar(10) null,
+    discount_value numeric(18,2) not null default 0,
+    net_unit_price numeric(18,2) not null,
+    line_total numeric(18,2) not null,
+
+    notes text null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_sales_order_items_sales_order_id
+        foreign key (sales_order_id) references sales_orders(id) on delete cascade,
+
+    constraint fk_sales_order_items_sku_id
+        foreign key (sku_id) references skus(id),
+
+    constraint ck_sales_order_items_qty
+        check (qty > 0),
+
+    constraint ck_sales_order_items_reserved_qty
+        check (reserved_qty >= 0 and reserved_qty <= qty),
+
+    constraint ck_sales_order_items_fulfilled_qty
+        check (fulfilled_qty >= 0 and fulfilled_qty <= qty),
+
+    constraint ck_sales_order_items_unit_price
+        check (unit_price >= 0),
+
+    constraint ck_sales_order_items_discount_type
+        check (discount_type is null or discount_type in ('AMOUNT', 'PERCENT')),
+
+    constraint ck_sales_order_items_discount_value
+        check (discount_value >= 0),
+
+    constraint ck_sales_order_items_net_unit_price
+        check (net_unit_price >= 0),
+
+    constraint ck_sales_order_items_line_total
+        check (line_total >= 0),
+
+    constraint uq_sales_order_items_line
+        unique (sales_order_id, line_no)
+);
+
+Indexes
+
+create index if not exists ix_sales_order_items_sku
+    on sales_order_items (sku_id);
+
+create index if not exists ix_sales_order_items_sales_order
+    on sales_order_items (sales_order_id);
+
+
+---
+
+13) purchase_requests
+
+طلبات الشراء.
+
+create table if not exists purchase_requests (
+    id uuid primary key default gen_random_uuid(),
+
+    brand_id uuid not null,
+    branch_id uuid null,
+    request_no varchar(50) not null,
+    request_date date not null,
+    needed_by_date date null,
+    status varchar(30) not null default 'DRAFT',
+    request_reason text null,
+    notes text null,
+
+    approved_at timestamptz null,
+    approved_by uuid null,
+    canceled_at timestamptz null,
+    canceled_by uuid null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_purchase_requests_brand_id
+        foreign key (brand_id) references brands(id),
+
+    constraint fk_purchase_requests_branch_id
+        foreign key (branch_id) references branches(id),
+
+    constraint ck_purchase_requests_status
+        check (status in (
+            'DRAFT',
+            'PENDING_APPROVAL',
+            'APPROVED',
+            'PARTIALLY_ORDERED',
+            'ORDERED',
+            'CANCELED',
+            'CLOSED'
+        )),
+
+    constraint uq_purchase_requests_brand_no
+        unique (brand_id, request_no)
+);
+
+Indexes
+
+create index if not exists ix_purchase_requests_brand_date
+    on purchase_requests (brand_id, request_date desc);
+
+create index if not exists ix_purchase_requests_status
+    on purchase_requests (brand_id, status);
+
+
+---
+
+14) purchase_request_items
+
+بنود طلب الشراء.
+
+create table if not exists purchase_request_items (
+    id uuid primary key default gen_random_uuid(),
+
+    purchase_request_id uuid not null,
+    line_no integer not null,
+    material_id uuid not null,
+    uom_id uuid not null,
+    qty_requested numeric(18,4) not null,
+    qty_ordered numeric(18,4) not null default 0,
+    notes text null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_purchase_request_items_purchase_request_id
+        foreign key (purchase_request_id) references purchase_requests(id) on delete cascade,
+
+    constraint fk_purchase_request_items_material_id
+        foreign key (material_id) references materials(id),
+
+    constraint fk_purchase_request_items_uom_id
+        foreign key (uom_id) references units_of_measure(id),
+
+    constraint ck_purchase_request_items_qty_requested
+        check (qty_requested > 0),
+
+    constraint ck_purchase_request_items_qty_ordered
+        check (qty_ordered >= 0 and qty_ordered <= qty_requested),
+
+    constraint uq_purchase_request_items_line
+        unique (purchase_request_id, line_no)
+);
+
+Indexes
+
+create index if not exists ix_purchase_request_items_material
+    on purchase_request_items (material_id);
+
+create index if not exists ix_purchase_request_items_request
+    on purchase_request_items (purchase_request_id);
+
+
+---
+
+15) uom_conversions
+
+تحويلات عامة بين الوحدات.
+
+create table if not exists uom_conversions (
+    id uuid primary key default gen_random_uuid(),
+
+    from_uom_id uuid not null,
+    to_uom_id uuid not null,
+    multiplier numeric(18,8) not null,
+    is_active boolean not null default true,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_uom_conversions_from_uom_id
+        foreign key (from_uom_id) references units_of_measure(id),
+
+    constraint fk_uom_conversions_to_uom_id
+        foreign key (to_uom_id) references units_of_measure(id),
+
+    constraint ck_uom_conversions_different_uoms
+        check (from_uom_id <> to_uom_id),
+
+    constraint ck_uom_conversions_multiplier
+        check (multiplier > 0),
+
+    constraint uq_uom_conversions_pair
+        unique (from_uom_id, to_uom_id)
+);
+
+Indexes
+
+create index if not exists ix_uom_conversions_from
+    on uom_conversions (from_uom_id);
+
+create index if not exists ix_uom_conversions_to
+    on uom_conversions (to_uom_id);
+
+
+---
+
+16) material_uom_conversions
+
+تحويلات خاصة بمادة بعينها.
+
+create table if not exists material_uom_conversions (
+    id uuid primary key default gen_random_uuid(),
+
+    material_id uuid not null,
+    from_uom_id uuid not null,
+    to_uom_id uuid not null,
+    multiplier numeric(18,8) not null,
+    is_active boolean not null default true,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_material_uom_conversions_material_id
+        foreign key (material_id) references materials(id),
+
+    constraint fk_material_uom_conversions_from_uom_id
+        foreign key (from_uom_id) references units_of_measure(id),
+
+    constraint fk_material_uom_conversions_to_uom_id
+        foreign key (to_uom_id) references units_of_measure(id),
+
+    constraint ck_material_uom_conversions_different_uoms
+        check (from_uom_id <> to_uom_id),
+
+    constraint ck_material_uom_conversions_multiplier
+        check (multiplier > 0),
+
+    constraint uq_material_uom_conversions_pair
+        unique (material_id, from_uom_id, to_uom_id)
+);
+
+Indexes
+
+create index if not exists ix_material_uom_conversions_material
+    on material_uom_conversions (material_id);
+
+
+---
+
+17) attachments
+
+مرفقات عامة لأي كيان.
+
+create table if not exists attachments (
+    id uuid primary key default gen_random_uuid(),
+
+    brand_id uuid null,
+    entity_type varchar(50) not null,
+    entity_id uuid not null,
+
+    file_name varchar(255) not null,
+    stored_file_name varchar(255) not null,
+    file_url text not null,
+    mime_type varchar(100) not null,
+    file_size_bytes bigint not null,
+    checksum_sha256 varchar(64) null,
+
+    uploaded_at timestamptz not null default now(),
+    uploaded_by uuid null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_attachments_brand_id
+        foreign key (brand_id) references brands(id),
+
+    constraint ck_attachments_entity_type
+        check (entity_type in (
+            'SALES_ORDER',
+            'SALES_INVOICE',
+            'PURCHASE_REQUEST',
+            'PURCHASE_ORDER',
+            'PURCHASE_RECEIPT',
+            'STOCK_TRANSFER',
+            'STOCK_COUNT',
+            'INVENTORY_ADJUSTMENT',
+            'QC_INSPECTION',
+            'CUSTOMER',
+            'SUPPLIER',
+            'PRODUCT_MODEL',
+            'MATERIAL',
+            'BOM'
+        )),
+
+    constraint ck_attachments_file_size_bytes
+        check (file_size_bytes > 0)
+);
+
+Indexes
+
+create index if not exists ix_attachments_entity
+    on attachments (entity_type, entity_id, uploaded_at desc);
+
+create index if not exists ix_attachments_brand
+    on attachments (brand_id, uploaded_at desc);
+
+
+---
+
+18) qc_inspections
+
+فحص جودة بسيط وعملي.
+
+create table if not exists qc_inspections (
+    id uuid primary key default gen_random_uuid(),
+
+    brand_id uuid not null,
+    branch_id uuid null,
+    warehouse_id uuid null,
+
+    inspection_no varchar(50) not null,
+    inspection_date date not null,
+    inspection_type varchar(30) not null,
+    reference_type varchar(50) not null,
+    reference_id uuid not null,
+
+    status varchar(30) not null default 'DRAFT',
+    result varchar(20) null,
+    notes text null,
+
+    approved_at timestamptz null,
+    approved_by uuid null,
+    posted_at timestamptz null,
+    posted_by uuid null,
+    canceled_at timestamptz null,
+    canceled_by uuid null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_qc_inspections_brand_id
+        foreign key (brand_id) references brands(id),
+
+    constraint fk_qc_inspections_branch_id
+        foreign key (branch_id) references branches(id),
+
+    constraint fk_qc_inspections_warehouse_id
+        foreign key (warehouse_id) references warehouses(id),
+
+    constraint ck_qc_inspections_inspection_type
+        check (inspection_type in (
+            'INCOMING',
+            'IN_PROCESS',
+            'FINAL',
+            'RETURN'
+        )),
+
+    constraint ck_qc_inspections_reference_type
+        check (reference_type in (
+            'PURCHASE_RECEIPT',
+            'PRODUCTION_ORDER',
+            'SALES_RETURN',
+            'STOCK_TRANSFER',
+            'MATERIAL',
+            'SKU'
+        )),
+
+    constraint ck_qc_inspections_status
+        check (status in (
+            'DRAFT',
+            'PENDING_APPROVAL',
+            'APPROVED',
+            'POSTED',
+            'CANCELED'
+        )),
+
+    constraint ck_qc_inspections_result
+        check (
+            result is null or result in (
+                'PASS',
+                'FAIL',
+                'PARTIAL'
+            )
+        ),
+
+    constraint uq_qc_inspections_brand_no
+        unique (brand_id, inspection_no)
+);
+
+Indexes
+
+create index if not exists ix_qc_inspections_brand_date
+    on qc_inspections (brand_id, inspection_date desc);
+
+create index if not exists ix_qc_inspections_reference
+    on qc_inspections (reference_type, reference_id);
+
+
+---
+
+19) qc_inspection_items
+
+بنود الفحص.
+
+create table if not exists qc_inspection_items (
+    id uuid primary key default gen_random_uuid(),
+
+    qc_inspection_id uuid not null,
+    line_no integer not null,
+
+    stock_item_id uuid null,
+    material_id uuid null,
+    sku_id uuid null,
+
+    inspected_qty numeric(18,4) not null default 0,
+    accepted_qty numeric(18,4) not null default 0,
+    rejected_qty numeric(18,4) not null default 0,
+
+    defect_code varchar(50) null,
+    notes text null,
+
+    created_at timestamptz not null default now(),
+    created_by uuid null,
+    updated_at timestamptz not null default now(),
+    updated_by uuid null,
+    deleted_at timestamptz null,
+    deleted_by uuid null,
+    delete_reason text null,
+    row_version bigint not null default 1,
+
+    constraint fk_qc_inspection_items_qc_inspection_id
+        foreign key (qc_inspection_id) references qc_inspections(id) on delete cascade,
+
+    constraint fk_qc_inspection_items_stock_item_id
+        foreign key (stock_item_id) references stock_items(id),
+
+    constraint fk_qc_inspection_items_material_id
+        foreign key (material_id) references materials(id),
+
+    constraint fk_qc_inspection_items_sku_id
+        foreign key (sku_id) references skus(id),
+
+    constraint ck_qc_inspection_items_inspected_qty
+        check (inspected_qty >= 0),
+
+    constraint ck_qc_inspection_items_accepted_qty
+        check (accepted_qty >= 0),
+
+    constraint ck_qc_inspection_items_rejected_qty
+        check (rejected_qty >= 0),
+
+    constraint ck_qc_inspection_items_qty_balance
+        check (accepted_qty + rejected_qty <= inspected_qty),
+
+    constraint ck_qc_inspection_items_target
+        check (
+            (case when stock_item_id is not null then 1 else 0 end) +
+            (case when material_id is not null then 1 else 0 end) +
+            (case when sku_id is not null then 1 else 0 end)
+            = 1
+        ),
+
+    constraint uq_qc_inspection_items_line
+        unique (qc_inspection_id, line_no)
+);
+
+Indexes
+
+create index if not exists ix_qc_inspection_items_stock_item
+    on qc_inspection_items (stock_item_id);
+
+create index if not exists ix_qc_inspection_items_material
+    on qc_inspection_items (material_id);
+
+create index if not exists ix_qc_inspection_items_sku
+    on qc_inspection_items (sku_id);
+
+
+---
+
+تحسينات مهمة على الجداول الحالية
+
+بدل ما نسيب core الناقص معزول، فيه تعديلات صغيرة واجبة على الجداول الموجودة عندك.
+
+
+---
+
+A) warehouses لازم يرتبط بفرع
+
+alter table warehouses
+    add column if not exists branch_id uuid null;
+
+alter table warehouses
+    add constraint fk_warehouses_branch_id
+    foreign key (branch_id) references branches(id);
+
+create index if not exists ix_warehouses_branch
+    on warehouses (branch_id)
+    where deleted_at is null;
+
+
+---
+
+B) sales_invoices يفضل ربطها بطلب بيع
+
+alter table sales_invoices
+    add column if not exists sales_order_id uuid null;
+
+alter table sales_invoices
+    add constraint fk_sales_invoices_sales_order_id
+    foreign key (sales_order_id) references sales_orders(id);
+
+create index if not exists ix_sales_invoices_sales_order
+    on sales_invoices (sales_order_id);
+
+
+---
+
+C) purchase_orders يفضل ربطها بطلب شراء
+
+alter table purchase_orders
+    add column if not exists purchase_request_id uuid null;
+
+alter table purchase_orders
+    add constraint fk_purchase_orders_purchase_request_id
+    foreign key (purchase_request_id) references purchase_requests(id);
+
+create index if not exists ix_purchase_orders_purchase_request
+    on purchase_orders (purchase_request_id);
+
+
+---
+
+D) inventory_txns يفضل ربطها بمرجع نوع الحركة
+
+لو عندك txn_type كنص، الأفضل إضافة FK مرجعي بدل الاعتماد على النص وحده.
+
+alter table inventory_txns
+    add column if not exists inventory_txn_type_id uuid null;
+
+alter table inventory_txns
+    add constraint fk_inventory_txns_inventory_txn_type_id
+    foreign key (inventory_txn_type_id) references inventory_txn_types(id);
+
+create index if not exists ix_inventory_txns_txn_type_id
+    on inventory_txns (inventory_txn_type_id);
+
+
+---
+
+Trigger اختياري مهم لتحديث updated_at
+
+ده أنضف من الاعتماد على التطبيق فقط.
+
+create or replace function set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+    new.updated_at = now();
+    new.row_version = old.row_version + 1;
+    return new;
+end;
+$$;
+
+تطبيقه على الجداول الحرجة
+
+drop trigger if exists trg_document_number_series_set_updated_at on document_number_series;
+create trigger trg_document_number_series_set_updated_at
+before update on document_number_series
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_stock_transfers_set_updated_at on stock_transfers;
+create trigger trg_stock_transfers_set_updated_at
+before update on stock_transfers
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_stock_transfer_items_set_updated_at on stock_transfer_items;
+create trigger trg_stock_transfer_items_set_updated_at
+before update on stock_transfer_items
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_stock_counts_set_updated_at on stock_counts;
+create trigger trg_stock_counts_set_updated_at
+before update on stock_counts
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_stock_count_items_set_updated_at on stock_count_items;
+create trigger trg_stock_count_items_set_updated_at
+before update on stock_count_items
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_inventory_adjustments_set_updated_at on inventory_adjustments;
+create trigger trg_inventory_adjustments_set_updated_at
+before update on inventory_adjustments
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_inventory_adjustment_items_set_updated_at on inventory_adjustment_items;
+create trigger trg_inventory_adjustment_items_set_updated_at
+before update on inventory_adjustment_items
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_sales_orders_set_updated_at on sales_orders;
+create trigger trg_sales_orders_set_updated_at
+before update on sales_orders
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_sales_order_items_set_updated_at on sales_order_items;
+create trigger trg_sales_order_items_set_updated_at
+before update on sales_order_items
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_purchase_requests_set_updated_at on purchase_requests;
+create trigger trg_purchase_requests_set_updated_at
+before update on purchase_requests
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_purchase_request_items_set_updated_at on purchase_request_items;
+create trigger trg_purchase_request_items_set_updated_at
+before update on purchase_request_items
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_qc_inspections_set_updated_at on qc_inspections;
+create trigger trg_qc_inspections_set_updated_at
+before update on qc_inspections
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_qc_inspection_items_set_updated_at on qc_inspection_items;
+create trigger trg_qc_inspection_items_set_updated_at
+before update on qc_inspection_items
+for each row execute function set_updated_at();
+
+drop trigger if exists trg_attachments_set_updated_at on attachments;
+create trigger trg_attachments_set_updated_at
+before update on attachments
+for each row execute function set_updated_at();
+
+
+---
+
+ترتيب التنفيذ الصحيح
+
+نفّذهم بهذا الترتيب، وإلا هتدخل في FK errors ترفس في وشك:
+
+المرحلة 1
+
+1. branches
+
+
+2. inventory_txn_types
+
+
+3. document_number_series
+
+
+4. document_status_history
+
+
+5. uom_conversions
+
+
+6. material_uom_conversions
+
+
+7. attachments
+
+
+
+المرحلة 2
+
+8. stock_transfers
+
+
+9. stock_transfer_items
+
+
+10. stock_counts
+
+
+11. stock_count_items
+
+
+12. inventory_adjustments
+
+
+13. inventory_adjustment_items
+
+
+
+المرحلة 3
+
+14. sales_orders
+
+
+15. sales_order_items
+
+
+16. purchase_requests
+
+
+17. purchase_request_items
+
+
+
+المرحلة 4
+
+18. qc_inspections
+
+
+19. qc_inspection_items
+
+
+
+المرحلة 5
+
+20. alter table على الجداول الحالية
+
+
+
+
+---
+
+أهم 7 ملاحظات هندسية
+
+1. لا تستخدم soft delete مع جداول الحركات الفعلية بعد الـ posting كبديل للعكس.
+
+
+2. document_status_history لا يعتمد عليه وحده في الحالة الحالية؛ الحالة الحالية تبقى موجودة داخل المستند نفسه.
+
+
+3. لا تسمح بـ POSTED لأي مستند بدون بنود.
+
+
+4. لا تسمح بتعديل البنود بعد APPROVED إلا بصلاحية خاصة أو بإرجاع الحالة.
+
+
+5. attachments intentionally polymorphic، وده مقبول هنا.
+
+
+6. reference_id في الجداول polymorphic لا يمكن فرض FK مباشر عليه من SQL وحدها، وده طبيعي.
+
+
+7. مع الوقت، الأفضل تعمل domain enums أو lookup tables لبعض الحالات بدل checks النصية لو النظام كبر.
+
+
+
+
+---
+
+الحكم الصريح على هذا الـ DDL
+
+النسخة دي مناسبة جدًا كبداية Production محترمة للـ Core الناقص، لأنها:
+
+تكمل العمود الفقري التشغيلي
+
+لا تنفخ النظام
+
+لا تدخل محاسبة الآن
+
+وتجهزك للتوسع القادم بدون إعادة هدم
+
+
+الخطوة الصح بعد كده:
+أحوّل لك ده إلى ملف migration واحد مرتب زمنيًا، أو أقسمه إلى عدة migrations جاهزة لـ Prisma / Drizzle / Flyway / Liquibase / SQL raw.
+

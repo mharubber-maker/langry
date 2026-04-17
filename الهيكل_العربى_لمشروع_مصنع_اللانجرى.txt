@@ -1,0 +1,966 @@
+تمام.
+هذا هو الهيكل الشجري الهرمي الاحترافي المعاد بناؤهلكن هذه المرة مخصص لمشروع عربيمن البداية، مع الحفاظ على القاعدة الذهبية:
+·	الواجهة، الرسائل، المصطلحات، التقارير:بالعربية
+·	الكود، الجداول، الـ API، أسماء الموديولات:بالإنجليزية المنظمة
+هذا هو الشكل الذي أنصح به لمشروعك.
+ 
+الهيكل الأعلى للمشروع
+src/
+├── app/                          # تهيئة التطبيق وتشغيله
+├── shared/                       # النواة المشتركة والبنية العامة
+├── modules/                      # الموديولات الرئيسية حسب الدومين
+├── localization/                 # الترجمة والقواميس العربية وتهيئة RTL
+├── tests/                        # الاختبارات
+├── docs/                         # التوثيق والقرارات المعمارية
+└── scripts/                      # السكربتات المساعدة والإدارية
+
+ 
+1) app
+هذا هو قلب التشغيل والتجميع.
+src/app/
+├── bootstrap/
+│   ├── config.py
+│   ├── container.py
+│   ├── module_registry.py
+│   ├── logging.py
+│   ├── observability.py
+│   └── feature_flags.py
+│
+├── api/
+│   ├── v1/
+│   │   ├── router.py
+│   │   ├── dependencies.py
+│   │   ├── error_handlers.py
+│   │   └── middleware/
+│   │       ├── auth_middleware.py
+│   │       ├── request_context_middleware.py
+│   │       ├── audit_middleware.py
+│   │       ├── locale_middleware.py
+│   │       └── idempotency_middleware.py
+│   └── health/
+│       └── health_controller.py
+│
+├── workers/
+│   ├── job_runner.py
+│   ├── scheduled_jobs/
+│   └── event_consumers/
+│
+├── cli/
+│   ├── seed.py
+│   ├── sync.py
+│   ├── repair.py
+│   ├── recalculate.py
+│   └── backfill.py
+│
+└── main.py
+
+ 
+2) shared
+ده الجزء المشترك بين كل الموديولات.
+يجب أن يبقى نظيفًا وصغيرًا، لا يتحول إلى مقبرة منطق تجاري.
+src/shared/
+├── kernel/
+│   ├── base_entity.py
+│   ├── aggregate_root.py
+│   ├── value_object.py
+│   ├── domain_event.py
+│   ├── command.py
+│   ├── query.py
+│   ├── result.py
+│   ├── pagination.py
+│   ├── exceptions.py
+│   ├── money.py
+│   ├── percentage.py
+│   ├── quantity.py
+│   ├── date_range.py
+│   └── enums.py
+│
+├── db/
+│   ├── base.py
+│   ├── session.py
+│   ├── unit_of_work.py
+│   ├── naming_conventions.py
+│   ├── soft_delete.py
+│   ├── audit_columns.py
+│   ├── optimistic_locking.py
+│   ├── outbox_model.py
+│   └── migrations/
+│
+├── auth/
+│   ├── permission_codes.py
+│   ├── permission_registry.py
+│   ├── scopes.py
+│   └── policies.py
+│
+├── messaging/
+│   ├── bus.py
+│   ├── outbox/
+│   ├── dispatcher.py
+│   └── contracts.py
+│
+├── cache/
+│   ├── cache_service.py
+│   └── cache_keys.py
+│
+├── files/
+│   ├── storage_service.py
+│   ├── attachment_service.py
+│   └── mime_rules.py
+│
+├── observability/
+│   ├── logger.py
+│   ├── tracing.py
+│   ├── metrics.py
+│   └── audit_logger.py
+│
+├── validation/
+│   ├── common_validators.py
+│   ├── validation_error_mapper.py
+│   └── schemas.py
+│
+└── utils/    
+├── ids.py    
+├── time.py    
+├── strings.py    
+├── numbers.py    
+├── decimals.py    
+└── collections.py
+
+ 
+3) localization
+هذا هو الجزء الذي يجعل المشروع عربيًا باحتراف، لا بعشوائية.
+src/localization/
+├── ar/
+│   ├── common.json
+│   ├── auth.json
+│   ├── organization.json
+│   ├── master_data.json
+│   ├── catalog.json
+│   ├── crm.json
+│   ├── pricing.json
+│   ├── sales.json
+│   ├── inventory.json
+│   ├── purchasing.json
+│   ├── production.json
+│   ├── quality.json
+│   ├── shipping.json
+│   ├── finance.json
+│   ├── reports.json
+│   ├── validation.json
+│   ├── statuses.json
+│   └── documents.json
+│
+├── formatting/
+│   ├── currency_formatter.py
+│   ├── number_formatter.py
+│   ├── date_formatter.py
+│   ├── rtl_helpers.py
+│   └── document_formatter.py
+│
+└── glossary/
+    ├── business_terms_ar.md
+    ├── document_labels_ar.md
+    ├── status_labels_ar.md
+    ├── warehouse_terms_ar.md
+    └── finance_terms_ar.md
+
+ 
+4) modules
+هذاهو عمود المشروع الحقيقي.
+كل Module يمثل مجال عمل مستقل.
+ 
+أسماء الموديولات الداخلية والاسم العربي المقابل
+Internal Module	الاسم العربي في الواجهة
+identity	المستخدمون والصلاحيات
+organization	الهيكل التنظيمي
+master_data	البيانات الأساسية
+catalog	الأصناف والمنتجات
+crm	العملاء والموردون
+pricing	التسعير والخصومات
+sales	المبيعات
+inventory	المخزون والمخازن
+purchasing	المشتريات
+production	الإنتاج
+quality	الجودة
+shipping	الشحن والتسليم
+finance	المالية والخزينة
+reports	التقارير
+system_admin	إدارة النظام
+ 
+الشكل القياسي لكل Module
+كل موديول يتبع نفس النمط:
+module/
+├── domain/
+├── application/
+├── infrastructure/
+└── presentation/
+
+الآن سأبنيه لك بشكل فعلي.
+ 
+modules tree
+src/modules/
+├── identity/
+├── organization/
+├── master_data/
+├── catalog/
+├── crm/
+├── pricing/
+├── sales/
+├── inventory/
+├── purchasing/
+├── production/
+├── quality/
+├── shipping/
+├── finance/
+├── reports/
+└── system_admin/
+
+ 
+4.1 identity
+الاسم العربي:المستخدمون والصلاحيات
+src/modules/identity/
+├── domain/
+│   ├── entities/
+│   │   ├── user.py
+│   │   ├── role.py
+│   │   └── permission.py
+│   ├── value_objects/
+│   ├── events/
+│   ├── repositories/
+│   │   ├── user_repository.py
+│   │   └── role_repository.py
+│   └── services/
+│
+├── application/
+│   ├── commands/
+│   │   ├── create_user/
+│   │   ├── update_user/
+│   │   ├── assign_role/
+│   │   ├── revoke_role/
+│   │   ├── activate_user/
+│   │   └── deactivate_user/
+│   ├── queries/
+│   │   ├── get_user/
+│   │   ├── list_users/
+│   │   └── get_user_permissions/
+│   ├── dto/
+│   ├── validators/
+│   └── policies/
+│
+├── infrastructure/
+│   ├── persistence/
+│   │   ├── models/
+│   │   ├── repositories/
+│   │   └── read_models/
+│   ├── auth/
+│   └── migrations/
+│
+└── presentation/    
+└── http/        
+├── controllers/        
+├── schemas/        
+└── routes.py
+
+ 
+4.2 organization
+الاسم العربي:الهيكل التنظيمي
+src/modules/organization/
+├── domain/
+│   ├── entities/
+│   │   ├── company.py
+│   │   ├── branch.py
+│   │   ├── warehouse.py
+│   │   ├── department.py
+│   │   └── fiscal_period.py
+│   ├── repositories/
+│   └── services/
+├── application/
+│   ├── commands/
+│   ├── queries/
+│   ├── dto/
+│   └── validators/
+├── infrastructure/
+│   ├── persistence/
+│   └── migrations/
+└── presentation/
+    └── http/
+
+ 
+4.3 master_data
+الاسم العربي:البيانات الأساسية
+src/modules/master_data/
+├── domain/
+│   ├── entities/
+│   │   ├── currency.py
+│   │   ├── unit_of_measure.py
+│   │   ├── tax_rate.py
+│   │   ├── payment_method.py
+│   │   ├── shipping_carrier.py
+│   │   ├── reason_code.py
+│   │   └── status_catalog.py
+│   ├── repositories/
+│   └── services/
+├── application/
+│   ├── commands/
+│   ├── queries/
+│   └── validators/
+├── infrastructure/
+│   ├── persistence/
+│   └── migrations/
+└── presentation/    
+└── http/
+
+ 
+4.4 catalog
+الاسم العربي:الأصناف والمنتجات
+src/modules/catalog/
+├── domain/
+│   ├── aggregates/
+│   │   └── product.py
+│   ├── entities/
+│   │   ├── product_variant.py
+│   │   ├── category.py
+│   │   ├── brand.py
+│   │   ├── collection.py
+│   │   ├── attribute.py
+│   │   └── attribute_value.py
+│   ├── value_objects/
+│   │   ├── sku.py
+│   │   └── barcode.py
+│   ├── repositories/
+│   └── services/
+│
+├── application/
+│   ├── commands/
+│   │   ├── create_product/
+│   │   ├── update_product/
+│   │   ├── create_variant/
+│   │   ├── assign_attributes/
+│   │   └── archive_product/
+│   ├── queries/
+│   │   ├── get_product/
+│   │   ├── list_products/
+│   │   └── search_products/
+│   ├── dto/
+│   └── validators/
+│
+├── infrastructure/
+│   ├── persistence/
+│   └── migrations/
+│
+└── presentation/
+    └── http/
+
+ 
+4.5 crm
+الاسم العربي:العملاء والموردون
+src/modules/crm/
+├── domain/
+│   ├── entities/
+│   │   ├── customer.py
+│   │   ├── supplier.py
+│   │   ├── contact.py
+│   │   ├── address.py
+│   │   ├── customer_group.py
+│   │   └── credit_profile.py
+│   ├── repositories/
+│   └── services/
+├── application/
+│   ├── commands/
+│   │   ├── create_customer/
+│   │   ├── update_customer/
+│   │   ├── create_supplier/
+│   │   ├── assign_customer_group/
+│   │   └── update_credit_profile/
+│   ├── queries/
+│   │   ├── get_customer/
+│   │   ├── list_customers/
+│   │   ├── get_supplier/
+│   │   └── list_suppliers/
+│   ├── dto/
+│   └── validators/
+├── infrastructure/
+│   ├── persistence/
+│   └── migrations/
+└── presentation/    
+└── http/
+
+ 
+4.6 pricing
+الاسم العربي:التسعير والخصومات
+src/modules/pricing/
+├── domain/
+│   ├── aggregates/
+│   │   ├── price_list.py
+│   │   ├── discount_rule.py
+│   │   └── annual_rebate_program.py
+│   ├── entities/
+│   │   ├── price_list_item.py
+│   │   ├── customer_price_override.py
+│   │   ├── volume_discount_tier.py
+│   │   └── seasonal_offer.py
+│   ├── value_objects/
+│   │   ├── discount_value.py
+│   │   └── pricing_scope.py
+│   ├── policies/
+│   ├── repositories/
+│   └── services/
+│       └── pricing_engine.py
+│
+├── application/
+│   ├── commands/
+│   │   ├── create_price_list/
+│   │   ├── add_price_list_item/
+│   │   ├── create_discount_rule/
+│   │   ├── create_customer_pricing/
+│   │   ├── create_seasonal_offer/
+│   │   └── create_annual_rebate_program/
+│   ├── queries/
+│   │   ├── get_effective_price/
+│   │   ├── preview_order_pricing/
+│   │   └── list_price_lists/
+│   ├── dto/
+│   └── validators/
+│
+├── infrastructure/
+│   ├── persistence/
+│   ├── read_models/
+│   ├── pricing_engine/
+│   └── migrations/
+│
+└── presentation/
+    └── http/
+
+ 
+4.7 sales
+الاسم العربي:المبيعات
+src/modules/sales/
+├── domain/
+│   ├── aggregates/
+│   │   ├── sales_order.py
+│   │   ├── sales_invoice.py
+│   │   └── sales_return.py
+│   ├── entities/
+│   │   ├── sales_order_item.py
+│   │   ├── order_discount.py
+│   │   ├── order_status_history.py
+│   │   └── invoice_line.py
+│   ├── value_objects/
+│   │   ├── sales_order_status.py
+│   │   ├── invoice_status.py
+│   │   └── order_number.py
+│   ├── events/
+│   │   ├── sales_order_created.py
+│   │   ├── sales_order_confirmed.py
+│   │   ├── sales_invoice_posted.py
+│   │   └── sales_order_cancelled.py
+│   ├── rules/
+│   ├── repositories/
+│   └── services/
+│
+├── application/
+│   ├── commands/
+│   │   ├── create_sales_order/
+│   │   ├── update_sales_order/
+│   │   ├── add_item_to_order/
+│   │   ├── confirm_sales_order/
+│   │   ├── cancel_sales_order/
+│   │   ├── create_sales_invoice/
+│   │   ├── post_sales_invoice/
+│   │   └── create_sales_return/
+│   ├── queries/
+│   │   ├── get_sales_order/
+│   │   ├── list_sales_orders/
+│   │   ├── get_sales_invoice/
+│   │   └── customer_order_history/
+│   ├── dto/
+│   ├── validators/
+│   ├── orchestrators/
+│   └── policies/
+│
+├── infrastructure/
+│   ├── persistence/
+│   │   ├── models/
+│   │   ├── repositories/
+│   │   ├── mappers/
+│   │   └── read_models/
+│   ├── integrations/
+│   │   ├── pricing_adapter.py
+│   │   ├── inventory_adapter.py
+│   │   ├── shipping_adapter.py
+│   │   └── finance_adapter.py
+│   └── migrations/
+│
+└── presentation/    
+└── http/        
+├── controllers/        
+├── schemas/        
+├── serializers/        
+└── routes.py
+
+ 
+4.8 inventory
+الاسم العربي:المخزون والمخازن
+src/modules/inventory/
+├── domain/
+│   ├── aggregates/
+│   │   ├── stock_movement.py
+│   │   ├── stock_adjustment.py
+│   │   └── stock_transfer.py
+│   ├── entities/
+│   │   ├── stock_balance.py
+│   │   ├── stock_reservation.py
+│   │   ├── warehouse_location.py
+│   │   └── cycle_count.py
+│   ├── value_objects/
+│   │   ├── movement_type.py
+│   │   └── inventory_reference.py
+│   ├── events/
+│   ├── repositories/
+│   └── services/
+│       ├── stock_ledger_service.py
+│       └── reservation_service.py
+│
+├── application/
+│   ├── commands/
+│   │   ├── reserve_stock/
+│   │   ├── release_stock_reservation/
+│   │   ├── post_stock_adjustment/
+│   │   ├── create_stock_transfer/
+│   │   ├── confirm_stock_transfer/
+│   │   ├── create_cycle_count/
+│   │   └── reconcile_count_variance/
+│   ├── queries/
+│   │   ├── get_stock_balance/
+│   │   ├── list_stock_movements/
+│   │   ├── inventory_snapshot/
+│   │   └── list_reservations/
+│   ├── dto/
+│   └── validators/
+│
+├── infrastructure/
+│   ├── persistence/
+│   ├── read_models/
+│   └── migrations/
+│
+└── presentation/
+    └── http/
+
+ 
+4.9 purchasing
+الاسم العربي:المشتريات
+src/modules/purchasing/
+├── domain/
+│   ├── aggregates/
+│   │   ├── purchase_request.py
+│   │   ├── purchase_order.py
+│   │   ├── goods_receipt.py
+│   │   └── purchase_invoice.py
+│   ├── entities/
+│   │   ├── purchase_order_item.py
+│   │   └── supplier_return.py
+│   ├── repositories/
+│   └── services/
+├── application/
+│   ├── commands/
+│   │   ├── create_purchase_request/
+│   │   ├── create_purchase_order/
+│   │   ├── approve_purchase_order/
+│   │   ├── receive_goods/
+│   │   ├── create_purchase_invoice/
+│   │   └── create_supplier_return/
+│   ├── queries/
+│   │   ├── get_purchase_order/
+│   │   ├── list_purchase_orders/
+│   │   └── supplier_purchase_history/
+│   ├── dto/
+│   └── validators/
+├── infrastructure/
+│   ├── persistence/
+│   └── migrations/
+└── presentation/    
+└── http/
+
+ 
+4.10 production
+الاسم العربي:الإنتاج
+src/modules/production/
+├── domain/
+│   ├── aggregates/
+│   │   ├── bill_of_material.py
+│   │   ├── routing.py
+│   │   ├── work_order.py
+│   │   └── production_batch.py
+│   ├── entities/
+│   │   ├── bom_item.py
+│   │   ├── routing_step.py
+│   │   ├── material_consumption.py
+│   │   ├── finished_goods_receipt.py
+│   │   └── scrap_record.py
+│   ├── repositories/
+│   └── services/
+│
+├── application/
+│   ├── commands/
+│   │   ├── create_bom/
+│   │   ├── create_routing/
+│   │   ├── create_work_order/
+│   │   ├── release_work_order/
+│   │   ├── record_material_consumption/
+│   │   ├── record_finished_goods/
+│   │   └── record_scrap/
+│   ├── queries/
+│   │   ├── get_work_order/
+│   │   ├── list_work_orders/
+│   │   ├── production_progress/
+│   │   └── bom_details/
+│   ├── dto/
+│   └── validators/
+│
+├── infrastructure/
+│   ├── persistence/
+│   └── migrations/
+│
+└── presentation/
+    └── http/
+
+ 
+4.11 quality
+الاسم العربي:الجودة
+src/modules/quality/
+├── domain/
+│   ├── aggregates/
+│   │   ├── inspection_plan.py
+│   │   ├── inspection_record.py
+│   │   └── non_conformance.py
+│   ├── entities/
+│   │   ├── inspection_checkpoint.py
+│   │   ├── defect_log.py
+│   │   └── corrective_action.py
+│   ├── repositories/
+│   └── services/
+├── application/
+│   ├── commands/
+│   │   ├── create_inspection_plan/
+│   │   ├── record_inspection_result/
+│   │   ├── create_non_conformance/
+│   │   └── register_corrective_action/
+│   ├── queries/
+│   │   ├── get_inspection_record/
+│   │   ├── list_defects/
+│   │   └── quality_dashboard/
+│   ├── dto/
+│   └── validators/
+├── infrastructure/
+│   ├── persistence/
+│   └── migrations/
+└── presentation/    
+└── http/
+
+ 
+4.12 shipping
+الاسم العربي:الشحن والتسليم
+src/modules/shipping/
+├── domain/
+│   ├── aggregates/
+│   │   ├── shipment_order.py
+│   │   ├── shipment_package.py
+│   │   └── carrier_settlement.py
+│   ├── entities/
+│   │   ├── shipment_status_history.py
+│   │   ├── cod_tracking.py
+│   │   └── delivery_attempt.py
+│   ├── value_objects/
+│   │   └── shipment_status.py
+│   ├── repositories/
+│   └── services/
+├── application/
+│   ├── commands/
+│   │   ├── create_shipment_order/
+│   │   ├── assign_carrier/
+│   │   ├── update_delivery_status/
+│   │   ├── register_cod_collection/
+│   │   └── create_carrier_settlement/
+│   ├── queries/
+│   │   ├── get_shipment_order/
+│   │   ├── list_shipments/
+│   │   ├── delivery_tracking/
+│   │   └── carrier_performance/
+│   ├── dto/
+│   └── validators/
+├── infrastructure/
+│   ├── persistence/
+│   ├── integrations/
+│   └── migrations/
+└── presentation/
+    └── http/
+
+ 
+4.13 finance
+الاسم العربي:المالية والخزينة
+src/modules/finance/
+├── domain/
+│   ├── aggregates/
+│   │   ├── journal_entry.py
+│   │   ├── receipt_voucher.py
+│   │   ├── payment_voucher.py
+│   │   ├── treasury_transaction.py
+│   │   └── reconciliation.py
+│   ├── entities/
+│   │   ├── ledger_account.py
+│   │   ├── treasury_box.py
+│   │   ├── customer_balance.py
+│   │   ├── supplier_balance.py
+│   │   └── settlement_record.py
+│   ├── value_objects/
+│   │   ├── posting_status.py
+│   │   └── voucher_number.py
+│   ├── repositories/
+│   └── services/
+│       ├── posting_service.py
+│       ├── settlement_service.py
+│       └── reversal_service.py
+│
+├── application/
+│   ├── commands/
+│   │   ├── create_journal_entry/
+│   │   ├── post_journal_entry/
+│   │   ├── reverse_journal_entry/
+│   │   ├── create_receipt_voucher/
+│   │   ├── create_payment_voucher/
+│   │   ├── post_cash_settlement/
+│   │   └── reconcile_account_balance/
+│   ├── queries/
+│   │   ├── get_journal_entry/
+│   │   ├── account_statement/
+│   │   ├── treasury_position/
+│   │   ├── customer_balance_report/
+│   │   └── supplier_balance_report/
+│   ├── dto/
+│   └── validators/
+│
+├── infrastructure/
+│   ├── persistence/
+│   ├── read_models/
+│   └── migrations/
+│
+└── presentation/    
+└── http/
+
+ 
+4.14 reports
+الاسم العربي:التقارير
+src/modules/reports/
+├── application/
+│   ├── queries/
+│   │   ├── sales_reports/
+│   │   ├── inventory_reports/
+│   │   ├── finance_reports/
+│   │   ├── purchasing_reports/
+│   │   ├── production_reports/
+│   │   └── executive_dashboards/
+│   ├── dto/
+│   └── exporters/
+│       ├── pdf_exporter.py
+│       ├── excel_exporter.py
+│       └── csv_exporter.py
+│
+├── infrastructure/
+│   ├── read_models/
+│   ├── materialized_views/
+│   └── report_queries/
+│
+└── presentation/
+    └── http/
+
+ 
+4.15 system_admin
+الاسم العربي:إدارة النظام
+src/modules/system_admin/
+├── application/
+│   ├── commands/
+│   │   ├── update_system_settings/
+│   │   ├── manage_feature_flags/
+│   │   ├── trigger_rebuild_indexes/
+│   │   ├── reprocess_outbox/
+│   │   └── restore_soft_deleted_record/
+│   ├── queries/
+│   │   ├── get_system_settings/
+│   │   ├── list_audit_logs/
+│   │   ├── failed_jobs_report/
+│   │   └── integration_health_report/
+│   └── dto/
+│
+├── infrastructure/
+│   ├── persistence/
+│   ├── admin_jobs/
+│   └── migrations/
+│
+└── presentation/    
+└── http/
+
+ 
+5) tests
+بدون هذا، المعمارية الجميلة ستبقى شعرًا حزينًا على Git.
+src/tests/
+├── unit/
+│   ├── shared/
+│   └── modules/
+│       ├── catalog/
+│       ├── pricing/
+│       ├── sales/
+│       ├── inventory/
+│       ├── shipping/
+│       └── finance/
+│
+├── integration/
+│   ├── api/
+│   ├── db/
+│   ├── messaging/
+│   └── modules/
+│
+├── contract/
+│   ├── internal_module_contracts/
+│   └── external_integrations/
+│
+├── e2e/
+│   ├── sales_flow/
+│   ├── shipment_flow/
+│   ├── inventory_flow/
+│   └── finance_flow/
+│
+├── fixtures/
+├── factories/
+└── helpers/
+
+ 
+6) docs
+الجزء الذي يحمي الفريق من النسيان، ومن جملة: “مين العبقري اللي عمل كده؟”
+src/docs/
+├── architecture/
+│   ├── system_overview.md
+│   ├── module_boundaries.md
+│   ├── data_flow.md
+│   ├── event_flow.md
+│   └── transaction_strategy.md
+│
+├── adr/
+│   ├── 001-modular-monolith.md
+│   ├── 002-clean-architecture.md
+│   ├── 003-uuidv7-strategy.md
+│   ├── 004-soft-delete-reversal.md
+│   ├── 005-outbox-pattern.md
+│   └── 006-arabic-localization-strategy.md
+│
+├── modules/
+│   ├── sales.md
+│   ├── inventory.md
+│   ├── pricing.md
+│   ├── shipping.md
+│   ├── finance.md
+│   └── production.md
+│
+├── api/
+│   ├── endpoints.md
+│   ├── auth.md
+│   ├── filters-pagination.md
+│   └── error-codes.md
+│
+└── runbooks/    
+├── rollback_migration.md    
+├── restore_deleted_data.md    
+├── reprocess_failed_events.md    
+├── reconcile_stock_issues.md    
+└── repair_financial_posting.md
+
+ 
+7) scripts
+للمهام الإدارية والعمليات الخاصة.
+src/scripts/
+├── seed_master_data.py
+├── seed_permissions.py
+├── generate_demo_data.py
+├── import_customers.py
+├── import_products.py
+├── repair_sequences.py
+├── rebuild_read_models.py
+└── cleanup_orphans.py
+
+ 
+الشكل النهائي المختصر الكامل
+src/
+├── app/
+├── shared/
+├── localization/
+├── modules/
+│   ├── identity/
+│   ├── organization/
+│   ├── master_data/
+│   ├── catalog/
+│   ├── crm/
+│   ├── pricing/
+│   ├── sales/
+│   ├── inventory/
+│   ├── purchasing/
+│   ├── production/
+│   ├── quality/
+│   ├── shipping/
+│   ├── finance/
+│   ├── reports/
+│   └── system_admin/
+├── tests/
+├── docs/
+└── scripts/
+
+ 
+قواعد تسمية عربية/إنجليزية لازم تثبتها
+في الواجهة:
+·	المبيعات
+·	العملاء
+·	المخزون
+·	الخزينة
+·	أمر بيع
+·	فاتورة
+·	إشعار دائن
+·	تسوية نقدية
+في الكود:
+·	sales
+·	customers
+·	inventory
+·	treasury
+·	sales_order
+·	sales_invoice
+·	credit_note
+·	cash_settlement
+في ملفات الترجمة:
+{
+  "sales.order.create": "إنشاء أمر بيع",
+  "sales.order.confirm": "تأكيد أمر البيع",
+  "finance.cash_settlement.post": "ترحيل تسوية نقدية"
+}
+
+ 
+توصية تنفيذية نهائية
+لو تريد البناء الصح من أول يوم، ابدأ فعليًا بهذه الموديولات فقط:
+identity
+organization
+master_data
+catalog
+crm
+pricing
+sales
+inventory
+finance
+
+ثم أضف لاحقًا:
+purchasing
+shipping
+reports
+system_admin
+production
+quality
+
+هذا هو النمو الطبيعي المحترم.
+لا نبني طائرة فضاء قبل أن نتأكد أن الباب يُفتح أصلًا.
+الخطوة التالية المنطقية الآن هي:
+أحوّل هذا الهيكل إلى نسخة تنفيذية حقيقية للمشروع، وأرتب لك داخل كل Module: الجداول التابعة له + مسؤوليته + العلاقات مع باقي الموديولات.

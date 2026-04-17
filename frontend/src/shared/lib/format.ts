@@ -1,9 +1,9 @@
 export function formatNumber(value: number) {
-  return new Intl.NumberFormat("en-US").format(value);
+  return new Intl.NumberFormat("ar-EG").format(value);
 }
 
 export function formatMoney(value: number, currency = "EGP") {
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("ar-EG", {
     style: "currency",
     currency,
     maximumFractionDigits: 0,
@@ -11,6 +11,18 @@ export function formatMoney(value: number, currency = "EGP") {
 }
 
 export function titleCase(value: string) {
+  const statusMap: Record<string, string> = {
+    draft: "مسودة",
+    pending_approval: "بانتظار الاعتماد",
+    approved: "معتمد",
+    posted: "مُرحّل",
+    closed: "مغلق",
+    canceled: "ملغي",
+    healthy: "سليم",
+  };
+  const normalized = value.toLowerCase();
+  if (statusMap[normalized]) return statusMap[normalized];
+
   return value
     .toLowerCase()
     .split(/[_\s-]+/)

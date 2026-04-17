@@ -1,0 +1,1366 @@
+تمام. هننفذ الثلاثة كأننا بنضيف طبقة ما قبل أمر الشراء بشكل إنتاجي ونظيف فوق النظام الحالي:
+
+1. ERD / Model البيانات
+
+
+2. API Endpoints
+
+
+3. Workflow الموافقات
+
+
+
+سأبنيهم بحيث يركبوا مباشرة فوق:
+
+purchase_requests
+
+purchase_request_items
+
+suppliers
+
+purchase_orders
+
+
+ومن غير ما نعمل وحش أسود اسمه “سيستم مشتريات معقّد يعض صاحبه”.
+
+
+---
+
+1) ERD النهائي لمرحلة RFQ + عروض الموردين + الموافقات
+
+الفكرة التشغيلية
+
+الدورة الصحيحة هنا تكون:
+
+طلب شراء داخلي
+→ اعتماد داخلي
+→ إرسال RFQ لعدة موردين
+→ استلام عروض أسعار
+→ مقارنة واختيار عرض
+→ اعتماد الاختيار
+→ إنشاء Purchase Order
+
+
+---
+
+A) الجداول الأساسية
+
+
+---
+
+1. purchase_requests
+
+ده موجود عندك كمفهوم أساسي، وهو بداية الرحلة.
+
+أهم الحقول
+
+id
+
+brand_id
+
+branch_id
+
+request_no
+
+request_date
+
+needed_by_date
+
+requesting_department_id
+
+requested_by_employee_id
+
+priority
+قيم مقترحة: LOW | NORMAL | HIGH | URGENT
+
+purpose
+
+notes
+
+status
+قيم مقترحة:
+
+DRAFT
+
+PENDING_APPROVAL
+
+APPROVED
+
+REJECTED
+
+PARTIALLY_RFQ
+
+RFQ_CREATED
+
+CLOSED
+
+CANCELED
+
+
+
+ملاحظات
+
+الطلب نفسه لا يحدد المورد.
+
+هو فقط يقول: “أنا محتاج المواد دي”.
+
+
+
+---
+
+2. purchase_request_items
+
+الحقول
+
+id
+
+purchase_request_id
+
+line_no
+
+material_id أو product_id حسب نوع المشتريات
+
+description
+
+uom_id
+
+requested_qty
+
+approved_qty
+
+estimated_unit_cost nullable
+
+need_by_date nullable
+
+notes
+
+status
+
+OPEN
+
+PARTIALLY_RFQ
+
+QUOTED
+
+SELECTED
+
+ORDERED
+
+CLOSED
+
+CANCELED
+
+
+
+لماذا؟
+
+لأن كل سطر ممكن:
+
+يروح لموردين مختلفين
+
+أو يتقسم على أكثر من عرض
+
+أو يتطلب اعتماد مختلف
+
+
+
+---
+
+3. supplier_rfqs
+
+هذا هو رأس مستند طلب عروض الأسعار.
+
+الحقول
+
+id
+
+brand_id
+
+branch_id
+
+rfq_no
+
+rfq_date
+
+purchase_request_id nullable
+لأن أحيانًا RFQ يطلع من أكثر من طلب أو يدويًا، لكن في البداية الأفضل نربطه بطلب واحد
+
+deadline_date
+
+currency_id
+
+status
+
+DRAFT
+
+SENT
+
+PARTIALLY_RESPONDED
+
+RESPONDED
+
+UNDER_REVIEW
+
+APPROVED
+
+REJECTED
+
+CLOSED
+
+CANCELED
+
+
+created_by
+
+approved_by nullable
+
+notes
+
+
+الفكرة
+
+هذا المستند يجمع “أنا بعمل مناقصة صغيرة”.
+
+
+---
+
+4. supplier_rfq_items
+
+الحقول
+
+id
+
+supplier_rfq_id
+
+line_no
+
+purchase_request_item_id
+
+material_id
+
+description
+
+uom_id
+
+requested_qty
+
+target_delivery_date nullable
+
+notes
+
+
+لماذا؟
+
+عشان تربط بين احتياجك الداخلي وبين ما أرسلته فعلاً للموردين.
+
+
+---
+
+5. supplier_rfq_suppliers
+
+هذا جدول مهم جدًا.
+لأن RFQ الواحد قد يُرسل إلى عدة موردين.
+
+الحقول
+
+id
+
+supplier_rfq_id
+
+supplier_id
+
+sent_at
+
+response_due_date
+
+response_status
+
+PENDING
+
+RESPONDED
+
+DECLINED
+
+NO_RESPONSE
+
+
+contact_person_id nullable
+
+email_snapshot nullable
+
+phone_snapshot nullable
+
+notes
+
+
+قيد مهم
+
+unique (supplier_rfq_id, supplier_id)
+
+لماذا؟
+
+لفصل:
+
+مستند RFQ
+
+عن قائمة الموردين المدعوين داخله
+
+
+
+---
+
+6. supplier_quotations
+
+هذا هو رأس عرض السعر الذي يرسله المورد.
+
+الحقول
+
+id
+
+brand_id
+
+branch_id
+
+quotation_no_internal
+
+supplier_quote_ref_no nullable
+رقم المورد الخارجي
+
+supplier_rfq_id
+
+supplier_id
+
+quotation_date
+
+valid_until
+
+currency_id
+
+exchange_rate nullable
+
+payment_terms_id nullable
+
+delivery_terms
+
+lead_time_days nullable
+
+status
+
+DRAFT
+
+RECEIVED
+
+UNDER_EVALUATION
+
+SELECTED
+
+PARTIALLY_SELECTED
+
+REJECTED
+
+EXPIRED
+
+CLOSED
+
+
+commercial_notes
+
+technical_notes
+
+created_by
+
+evaluated_by nullable
+
+approved_by nullable
+
+
+لماذا؟
+
+كل مورد عنده عرض مستقل.
+
+
+---
+
+7. supplier_quotation_items
+
+الحقول
+
+id
+
+supplier_quotation_id
+
+line_no
+
+supplier_rfq_item_id
+
+purchase_request_item_id
+
+material_id
+
+uom_id
+
+quoted_qty
+
+unit_price
+
+discount_type nullable
+PERCENT | AMOUNT
+
+discount_value nullable
+
+tax_code_id nullable
+
+lead_time_days nullable
+
+minimum_order_qty nullable
+
+brand_notes nullable
+
+item_notes nullable
+
+is_selected
+
+selected_qty nullable
+
+selection_reason nullable
+
+
+قيد مهم
+
+السعر لا يقل عن صفر
+
+الكمية أكبر من صفر
+
+الخصم لا يكون سالبًا
+
+
+
+---
+
+8. supplier_quote_comparisons
+
+هذا اختياري منطقي، لكنه مفيد جدًا كـ header لعملية المقارنة.
+
+الحقول
+
+id
+
+purchase_request_id
+
+comparison_no
+
+comparison_date
+
+status
+
+DRAFT
+
+UNDER_REVIEW
+
+APPROVED
+
+REJECTED
+
+CLOSED
+
+
+recommended_supplier_id nullable
+
+recommended_by
+
+approved_by nullable
+
+notes
+
+
+
+---
+
+9. supplier_quote_comparison_lines
+
+مهم لو أردت الاحتفاظ بنتيجة المفاضلة تاريخيًا بدل ما تبقى مبعثرة داخل quotation items.
+
+الحقول
+
+id
+
+supplier_quote_comparison_id
+
+purchase_request_item_id
+
+supplier_quotation_item_id
+
+supplier_id
+
+quoted_unit_price
+
+normalized_unit_price nullable
+
+lead_time_days
+
+quality_score nullable
+
+supplier_score nullable
+
+final_score nullable
+
+is_awarded
+
+awarded_qty
+
+decision_notes
+
+
+لماذا؟
+
+عشان القرار مايبقاش:
+
+> "والله يا أستاذ اخترناه لأنه كان لطيف".
+
+
+
+لا. يبقى عندك أثر قرار محترم.
+
+
+---
+
+10. purchase_order_source_links
+
+جدول ربط بين أمر الشراء ومصدره.
+
+الحقول
+
+id
+
+purchase_order_id
+
+source_type
+
+PURCHASE_REQUEST
+
+SUPPLIER_QUOTATION
+
+SUPPLIER_QUOTATION_ITEM
+
+RFQ
+
+
+source_id
+
+
+لماذا؟
+
+للتتبع الكامل.
+تعرف أمر الشراء ده خرج من أنهي عرض وأنهي طلب.
+
+
+---
+
+B) طبقة الموافقات العامة
+
+بدل ما نعمل Workflow Engine ديناصور، نستخدم طبقة موحدة بسيطة وقوية.
+
+
+---
+
+11. approval_requests
+
+الحقول
+
+id
+
+entity_type
+
+PURCHASE_REQUEST
+
+SUPPLIER_RFQ
+
+SUPPLIER_QUOTE_COMPARISON
+
+PURCHASE_ORDER
+
+
+entity_id
+
+request_no
+
+submitted_by
+
+submitted_at
+
+current_step_no
+
+status
+
+PENDING
+
+APPROVED
+
+REJECTED
+
+CANCELED
+
+
+
+
+---
+
+12. approval_request_steps
+
+الحقول
+
+id
+
+approval_request_id
+
+step_no
+
+approver_employee_id
+
+approver_role_code nullable
+
+status
+
+PENDING
+
+APPROVED
+
+REJECTED
+
+SKIPPED
+
+
+acted_at nullable
+
+comments nullable
+
+
+المبدأ
+
+خطوة 1: مدير القسم
+
+خطوة 2: المشتريات
+
+خطوة 3: المدير المالي أو المدير العام حسب القيمة
+
+
+
+---
+
+C) الجداول المساندة المهمة
+
+13. document_status_history
+
+أنت عندك الفكرة بالفعل، ولازم نستغلها هنا.
+
+يسجل:
+
+من غيّر الحالة
+
+من أي حالة إلى أي حالة
+
+متى
+
+لماذا
+
+
+
+---
+
+14. attachments
+
+لربط:
+
+ملفات عرض السعر PDF
+
+صور الواتساب لو اضطرينا للعيش في الشرق الأوسط كما هو، لا كما تتمنى كتب الإدارة
+
+
+
+---
+
+العلاقات الأساسية
+
+أهم العلاقات
+
+purchase_requests 1—N purchase_request_items
+
+purchase_requests 1—N supplier_rfqs
+
+supplier_rfqs 1—N supplier_rfq_items
+
+supplier_rfqs 1—N supplier_rfq_suppliers
+
+supplier_rfq_suppliers 1—N supplier_quotations
+
+supplier_quotations 1—N supplier_quotation_items
+
+purchase_request_items 1—N supplier_rfq_items
+
+purchase_request_items 1—N supplier_quotation_items
+
+supplier_quote_comparisons 1—N supplier_quote_comparison_lines
+
+purchase_orders 1—N purchase_order_source_links
+
+
+
+---
+
+2) API Design الاحترافي
+
+سأقسمه حسب الموديول.
+
+
+---
+
+A) Purchase Requests
+
+إنشاء طلب شراء
+
+POST /api/v1/purchase-requests
+
+عرض قائمة الطلبات
+
+GET /api/v1/purchase-requests
+
+فلترة:
+
+status
+
+branch_id
+
+department_id
+
+date_from
+
+date_to
+
+priority
+
+
+عرض طلب محدد
+
+GET /api/v1/purchase-requests/{id}
+
+تعديل الطلب
+
+PATCH /api/v1/purchase-requests/{id}
+
+إضافة سطر
+
+POST /api/v1/purchase-requests/{id}/items
+
+تعديل سطر
+
+PATCH /api/v1/purchase-request-items/{item_id}
+
+إرسال للاعتماد
+
+POST /api/v1/purchase-requests/{id}/submit
+
+إلغاء
+
+POST /api/v1/purchase-requests/{id}/cancel
+
+
+---
+
+B) RFQ
+
+إنشاء RFQ من طلب شراء
+
+POST /api/v1/purchase-requests/{id}/rfqs
+
+body
+
+selected item ids
+
+supplier ids
+
+deadline
+
+notes
+
+
+عرض RFQs
+
+GET /api/v1/rfqs
+
+عرض RFQ واحد
+
+GET /api/v1/rfqs/{id}
+
+إضافة مورد على RFQ
+
+POST /api/v1/rfqs/{id}/suppliers
+
+إزالة مورد
+
+DELETE /api/v1/rfqs/{id}/suppliers/{supplier_id}
+
+إرسال RFQ
+
+POST /api/v1/rfqs/{id}/send
+
+إغلاق RFQ
+
+POST /api/v1/rfqs/{id}/close
+
+
+---
+
+C) Supplier Quotations
+
+تسجيل عرض سعر من المورد
+
+POST /api/v1/rfqs/{id}/quotations
+
+body
+
+supplier_id
+
+quotation_date
+
+valid_until
+
+payment_terms_id
+
+delivery_terms
+
+items[]
+
+
+عرض كل العروض الخاصة بـ RFQ
+
+GET /api/v1/rfqs/{id}/quotations
+
+عرض عرض سعر واحد
+
+GET /api/v1/quotations/{id}
+
+تعديل العرض قبل التقييم
+
+PATCH /api/v1/quotations/{id}
+
+رفع مرفق
+
+POST /api/v1/quotations/{id}/attachments
+
+تعليم العرض كمرفوض / منتهي
+
+POST /api/v1/quotations/{id}/reject POST /api/v1/quotations/{id}/expire
+
+
+---
+
+D) Comparison / Awarding
+
+إنشاء مقارنة
+
+POST /api/v1/purchase-requests/{id}/quotation-comparisons
+
+جلب المقارنة
+
+GET /api/v1/quotation-comparisons/{id}
+
+توليد comparison matrix
+
+GET /api/v1/quotation-comparisons/{id}/matrix
+
+اختيار سطر فائز
+
+POST /api/v1/quotation-comparison-lines/{id}/award
+
+body
+
+awarded_qty
+
+decision_notes
+
+
+إرسال المقارنة للاعتماد
+
+POST /api/v1/quotation-comparisons/{id}/submit
+
+
+---
+
+E) Approvals
+
+عرض العناصر التي تنتظر موافقتي
+
+GET /api/v1/approvals/inbox
+
+عرض طلب موافقة
+
+GET /api/v1/approvals/{id}
+
+اعتماد
+
+POST /api/v1/approvals/{id}/approve
+
+body
+
+comments
+
+
+رفض
+
+POST /api/v1/approvals/{id}/reject
+
+body
+
+reason
+
+
+إلغاء طلب الموافقة
+
+POST /api/v1/approvals/{id}/cancel
+
+
+---
+
+F) Purchase Order Creation
+
+إنشاء PO من العروض المختارة
+
+POST /api/v1/purchase-orders/from-awards
+
+body
+
+comparison_id
+
+أو quotation_item_ids[]
+
+
+عرض روابط المصدر
+
+GET /api/v1/purchase-orders/{id}/sources
+
+
+---
+
+3) Workflow الموافقات العملي
+
+الآن الجزء الذي يمنع الفوضى.
+
+
+---
+
+السيناريو الحقيقي المقترح
+
+المرحلة 1: Purchase Request
+
+الحالات
+
+DRAFT
+
+PENDING_APPROVAL
+
+APPROVED
+
+REJECTED
+
+CANCELED
+
+PARTIALLY_RFQ
+
+RFQ_CREATED
+
+CLOSED
+
+
+القواعد
+
+لا يمكن إنشاء RFQ من طلب غير معتمد
+
+لا يمكن تعديل طلب بعد الاعتماد إلا عبر reopen مضبوط أو نسخة تعديل
+
+لا يمكن إغلاق الطلب إلا إذا كل السطور:
+
+تم شراؤها
+
+أو ألغيت
+
+
+
+
+---
+
+المرحلة 2: RFQ
+
+الحالات
+
+DRAFT
+
+SENT
+
+PARTIALLY_RESPONDED
+
+RESPONDED
+
+UNDER_REVIEW
+
+APPROVED
+
+REJECTED
+
+CLOSED
+
+CANCELED
+
+
+القواعد
+
+لا يمكن استقبال عروض على RFQ ملغي
+
+لا يمكن اعتماد RFQ قبل وجود عرض واحد على الأقل
+
+يمكن إغلاق RFQ إذا:
+
+انتهت صلاحيته
+
+أو تم اختيار الموردين
+
+أو لم يعد مطلوبًا
+
+
+
+
+---
+
+المرحلة 3: Supplier Quotation
+
+الحالات
+
+RECEIVED
+
+UNDER_EVALUATION
+
+SELECTED
+
+PARTIALLY_SELECTED
+
+REJECTED
+
+EXPIRED
+
+CLOSED
+
+
+القواعد
+
+لا يمكن اختيار عرض منتهي الصلاحية إلا بصلاحية استثنائية
+
+لا يمكن تحويل عرض إلى PO إلا لو:
+
+selected
+
+ومعتمد
+
+
+
+
+---
+
+المرحلة 4: Comparison Approval
+
+الحالات
+
+DRAFT
+
+UNDER_REVIEW
+
+APPROVED
+
+REJECTED
+
+CLOSED
+
+
+القواعد
+
+المقارنة هي نقطة القرار
+
+الأفضل اعتماد المقارنة لا اعتماد كل quotation منفردًا
+
+لأن القرار الحقيقي هو: “من اخترنا ولماذا”
+
+
+
+---
+
+Workflow الموافقات المقترح حسب القيمة
+
+خليها بسيطة وذكية:
+
+A) Purchase Request
+
+أقل من حد معين:
+مدير القسم
+
+أعلى من الحد:
+مدير القسم + مدير المشتريات
+
+
+B) Comparison / Award
+
+أقل من حد معين:
+مدير المشتريات
+
+فوق حد أكبر: مدير المشتريات + المدير المالي
+
+فوق حد أعلى: مدير المشتريات + المدير المالي + الإدارة العليا
+
+
+
+---
+
+مثال thresholds
+
+حتى 10,000 → اعتماد واحد
+
+10,001 إلى 50,000 → اعتمادان
+
+أكثر من 50,000 → ثلاثة اعتمادات
+
+
+الأرقام دي business config وليست hard-coded.
+
+
+---
+
+قواعد Business حرجة جدًا
+
+1) لا تخلط بين “الاحتياج” و”الالتزام المالي”
+
+purchase_request = احتياج
+
+quotation = عرض سوق
+
+purchase_order = التزام رسمي
+
+purchase_invoice = التزام مالي فعلي
+
+payment = صرف نقدي
+
+
+لو خلطتهم، النظام يتشقلب أول شهر.
+
+
+---
+
+2) السماح بالاختيار الجزئي
+
+مثال:
+
+مورد A ممتاز في الدانتيل
+
+مورد B أرخص في الإكسسوارات
+
+مورد C أسرع في الشحن
+
+
+إذًا لازم:
+
+اختيار على مستوى السطر
+
+وليس فقط على مستوى العرض كله
+
+
+
+---
+
+3) الاحتفاظ بسبب القرار
+
+في كل award أو reject خزّن:
+
+السبب
+
+تاريخ القرار
+
+من قرر
+
+
+لأن بعد 4 شهور سيظهر سؤال الإدارة الكلاسيكي:
+
+> "اشمعنى جبنا من المورد ده؟"
+
+
+
+ويومها النظام لازم يرد بدل الموظف المطحون.
+
+
+---
+
+4) snapshot data
+
+عند تسجيل quotation خزن snapshot لبعض بيانات المورد:
+
+الاسم وقت العرض
+
+شروط الدفع وقت العرض
+
+lead time وقت العرض
+
+
+حتى لو تغيرت master data لاحقًا، لا يتشوّه التاريخ.
+
+
+---
+
+5) منع القفز المباشر
+
+لا تسمح منطقيًا بـ:
+
+إنشاء PO من request غير معتمد
+
+أو من quotation غير مختار
+
+أو من RFQ لا يوجد به تقييم
+
+
+إلا لو عندك “مسار شراء عاجل” مستقل بصلاحية خاصة.
+
+
+---
+
+الهيكل البرمجي المقترح داخل الـ backend
+
+داخل src/modules/purchasing/
+
+purchasing/
+├── domain/
+│   ├── aggregates/
+│   │   ├── purchase_request.py
+│   │   ├── supplier_rfq.py
+│   │   ├── supplier_quotation.py
+│   │   ├── quotation_comparison.py
+│   │   └── purchase_order.py
+│   ├── entities/
+│   │   ├── purchase_request_item.py
+│   │   ├── supplier_rfq_item.py
+│   │   ├── supplier_rfq_supplier.py
+│   │   ├── supplier_quotation_item.py
+│   │   └── comparison_line.py
+│   ├── services/
+│   │   ├── rfq_generation_service.py
+│   │   ├── quotation_evaluation_service.py
+│   │   ├── purchase_order_creation_service.py
+│   │   └── approval_policy_service.py
+│   └── repositories/
+├── application/
+│   ├── commands/
+│   │   ├── create_purchase_request/
+│   │   ├── submit_purchase_request/
+│   │   ├── create_rfq/
+│   │   ├── send_rfq/
+│   │   ├── register_supplier_quotation/
+│   │   ├── create_quotation_comparison/
+│   │   ├── award_quotation_line/
+│   │   ├── submit_comparison_for_approval/
+│   │   └── create_purchase_order_from_awards/
+│   ├── queries/
+│   └── dto/
+├── infrastructure/
+│   ├── persistence/
+│   ├── mappers/
+│   └── integrations/
+└── presentation/
+    └── http/
+
+
+---
+
+ما الذي أنصح بتنفيذه الآن فورًا؟
+
+نفذ الآن
+
+purchase_requests
+
+purchase_request_items
+
+supplier_rfqs
+
+supplier_rfq_items
+
+supplier_rfq_suppliers
+
+supplier_quotations
+
+supplier_quotation_items
+
+approval_requests
+
+approval_request_steps
+
+purchase_order_source_links
+
+
+يمكن تأجيله خطوة واحدة
+
+supplier_quote_comparisons
+
+supplier_quote_comparison_lines
+
+
+لو عايز تبدأ أسرع، ممكن في أول نسخة:
+
+تستخدم supplier_quotation_items.is_selected
+
+ثم تضيف comparison tables لاحقًا
+
+
+لكن الصراحة:
+لو عندك أكثر من مورد وأكثر من خامة، comparison tables تستحق من البداية.
+
+
+---
+
+التوصية التنفيذية الصريحة
+
+أفضل إصدار أول قوي:
+
+Version 1
+
+طلب شراء
+
+موافقة طلب الشراء
+
+RFQ
+
+عروض أسعار
+
+مقارنة بسيطة
+
+اعتماد الاختيار
+
+إنشاء PO من العروض المختارة
+
+
+هذا كفاية جدًا ليخلي المشتريات عندك تمشي بشكل مؤسسي بدل “هات من عم عبده وخلاص”.
+
+
+---
+
+القرار الهندسي النهائي
+
+أنا أرشح الآتي:
+
+اعتماد متعدد الخطوات بسيط وثابت
+وليس dynamic workflow engine
+
+الاختيار على مستوى السطر
+
+الاحتفاظ بتاريخ القرار
+
+إنشاء أمر الشراء فقط من العناصر المعتمدة
+
+فصل واضح بين PR / RFQ / Quotation / PO
+
+
+
+---
+
+لو تحب، الخطوة التالية الأفضل الآن هي: أطلع لك SQL DDL Production-Ready للجداول الجديدة دي بالكامل بالمفاتيح والـ constraints والـ indexes وتسميات نظيفة، على نفس ستايل PostgreSQL اللي شغالين به.

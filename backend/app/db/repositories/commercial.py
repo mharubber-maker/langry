@@ -41,6 +41,7 @@ class SQLAlchemyPurchaseRequestRepository:
                 )
             )
 
+        self.session.flush()
         return row
 
     def get(self, request_id: str) -> PurchaseRequestModel | None:
@@ -89,6 +90,7 @@ class SQLAlchemySalesOrderRepository:
                 )
             )
 
+        self.session.flush()
         return row
 
     def get(self, order_id: str) -> SalesOrderModel | None:
@@ -120,11 +122,13 @@ class SQLAlchemyPurchaseOrderRepository:
         order: PurchaseOrder,
         order_no: str,
         purchase_request_id: str | None = None,
+        supplier_quotation_id: str | None = None,
     ) -> PurchaseOrderModel:
         row = PurchaseOrderModel(
             id=str(uuid4()),
             supplier_id=order.supplier_id,
             purchase_request_id=purchase_request_id,
+            supplier_quotation_id=supplier_quotation_id,
             order_no=order_no,
             status=order.status.value,
             order_date=datetime.now(UTC),
@@ -143,6 +147,7 @@ class SQLAlchemyPurchaseOrderRepository:
                 )
             )
 
+        self.session.flush()
         return row
 
     def get(self, order_id: str) -> PurchaseOrderModel | None:
@@ -193,6 +198,7 @@ class SQLAlchemyPurchaseReceiptRepository:
                 )
             )
 
+        self.session.flush()
         return row
 
     def get(self, receipt_id: str) -> PurchaseReceiptModel | None:
@@ -242,6 +248,7 @@ class SQLAlchemySalesInvoiceRepository:
                 )
             )
 
+        self.session.flush()
         return row
 
     def get(self, invoice_id: str) -> SalesInvoiceModel | None:

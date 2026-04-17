@@ -121,4 +121,41 @@ export type ComparisonRow = {
   lead_time_score: number;
   total_score: number;
   rank: number;
+}
+
+export type SalesOrderRow = {
+  id: string;
+  customer_id: string;
+  order_no: string;
+  status: string;
+  items_count: number;
 };
+
+export type CustomerRow = {
+  id: string;
+  name: string;
+  email?: string;
+  is_active: boolean;
+};
+
+export type SupplierRow = {
+  id: string;
+  name: string;
+  email?: string;
+  is_active: boolean;
+};
+
+export type ProductRow = {
+  id: string;
+  name: string;
+  sku: string;
+  product_type: string;
+  is_active: boolean;
+};
+
+export type WarehouseRow = {
+  id: string;
+  name: string;
+  location?: string;
+  is_active: boolean;
+};;

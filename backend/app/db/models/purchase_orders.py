@@ -16,6 +16,11 @@ class PurchaseOrderModel(Base, TimestampedModel):
         ForeignKey("purchase_requests.id"),
         nullable=True,
     )
+    supplier_quotation_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("supplier_quotations.id"),
+        nullable=True,
+    )
     supplier_id: Mapped[str] = mapped_column(String(36), ForeignKey("suppliers.id"), nullable=False)
     order_no: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="DRAFT")

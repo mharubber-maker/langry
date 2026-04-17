@@ -35,11 +35,22 @@ from app.db.models.production_routings import ProductionRoutingModel, Production
 from app.db.models.production_receipts import ProductionReceiptItemModel, ProductionReceiptModel
 from app.db.models.purchase_orders import PurchaseOrderItemModel, PurchaseOrderModel
 from app.db.models.purchase_receipts import PurchaseReceiptItemModel, PurchaseReceiptModel
+from app.db.models.request_for_quotations import (
+    RequestForQuotationItemModel,
+    RequestForQuotationModel,
+)
 from app.db.models.qc import QcInspectionModel
 from app.db.models.purchase_requests import PurchaseRequestItemModel, PurchaseRequestModel
 from app.db.models.sales_invoices import SalesInvoiceItemModel, SalesInvoiceModel
 from app.db.models.sales_orders import SalesOrderItemModel, SalesOrderModel
 from app.db.models.suppliers import SupplierModel
+from app.db.models.supplier_quotations import (
+    SupplierQuotationAwardModel,
+    SupplierQuotationItemModel,
+    SupplierQuotationNegotiationRoundItemModel,
+    SupplierQuotationNegotiationRoundModel,
+    SupplierQuotationModel,
+)
 from app.db.models.supplier_pricing import SupplierProductPriceModel
 from app.db.models.warehouses import WarehouseModel
 
@@ -78,6 +89,8 @@ __all__ = [
     "PurchaseRequestItemModel",
     "PurchaseRequestModel",
     "QcInspectionModel",
+    "RequestForQuotationItemModel",
+    "RequestForQuotationModel",
     "SalesInvoiceItemModel",
     "SalesInvoiceModel",
     "SalesOrderItemModel",
@@ -87,6 +100,11 @@ __all__ = [
     "StockTransferItemModel",
     "StockTransferModel",
     "SupplierModel",
+    "SupplierQuotationAwardModel",
+    "SupplierQuotationItemModel",
+    "SupplierQuotationNegotiationRoundItemModel",
+    "SupplierQuotationNegotiationRoundModel",
+    "SupplierQuotationModel",
     "SupplierProductPriceModel",
     "WarehouseModel",
 ]

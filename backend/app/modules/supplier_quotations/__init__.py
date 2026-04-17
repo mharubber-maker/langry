@@ -1,0 +1,1 @@
+"""Supplier quotations module."""
