@@ -12,7 +12,9 @@ router = APIRouter(prefix="/branches", tags=["branches"])
 
 
 @router.get("/blueprint")
-def get_branch_blueprint() -> dict:
+def get_branch_blueprint(
+    _: object = Depends(require_permission("master_data:read")),
+) -> dict:
     service = BranchCatalogService()
     return success_response(service.blueprint(), "branch blueprint")
 

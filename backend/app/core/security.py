@@ -57,18 +57,6 @@ def build_user_context(
     roles_header: str | None,
     branch_id: str | None,
 ) -> UserContext:
-    if (
-        not user_id
-        and settings.app_env == "development"
-        and getattr(settings, "allow_insecure_dev_auth", False)
-    ):
-        return UserContext(
-            user_id="dev-admin",
-            role_codes=["admin"],
-            branch_id=branch_id,
-            permissions=set(ROLE_PERMISSION_MAP["admin"]),
-        )
-
     if not user_id:
         raise ValueError("Authenticated user id is required.")
 

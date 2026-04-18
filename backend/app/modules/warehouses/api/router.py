@@ -12,7 +12,9 @@ router = APIRouter(prefix="/warehouses", tags=["warehouses"])
 
 
 @router.get("/blueprint")
-def get_warehouse_blueprint() -> dict:
+def get_warehouse_blueprint(
+    _: object = Depends(require_permission("master_data:read")),
+) -> dict:
     return success_response(WarehouseBlueprintService().blueprint(), "warehouse blueprint")
 
 

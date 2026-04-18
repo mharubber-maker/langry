@@ -1,0 +1,22 @@
+# من جذر المستودع: docker compose up -d
+#
+# PostgreSQL: افتراضياً **بدون** منفذ على المضيف (لا تعارض مع 5432/5433).
+# للوصول من الجهاز أضف: -f compose.db-host.yaml (افتراضي localhost:15432).
+#
+# الـ API على المضيف افتراضياً على المنفذ 18000 (ليس 8000) — المتصفح يستخدم نفس القيمة عبر NEXT_PUBLIC_API_BASE_URL.
+# لتخصيصه: API_PUBLISH_PORT=8001 docker compose up -d
+#
+# الواجهة على المضيف افتراضياً على 13000 (ليس 3000): http://localhost:13000
+# لتخصيصه: FRONTEND_PUBLISH_PORT=3001 docker compose up -d
+#
+# الواجهة (frontend) في الصورة الافتراضية = ناتج `npm run build` وقت البناء فقط.
+# أي تعديل على ملفات React/Next لن يظهر حتى تعيد بناء الخدمة:
+#   docker compose build --no-cache frontend && docker compose up -d frontend
+#
+# للتطوير مع تحديث فوري للكود أثناء التشغيل في Docker:
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build frontend
+#
+name: langry
+
+include:
+  - path: backend/deploy/docker-compose.yml

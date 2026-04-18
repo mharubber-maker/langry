@@ -32,8 +32,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.parsed_cors_origins(),
     allow_credentials=settings.cors_allow_credentials,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "X-User-Id", "X-Roles", "X-Branch-Id"],
 )
 
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)

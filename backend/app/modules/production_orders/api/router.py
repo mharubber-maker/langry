@@ -12,7 +12,9 @@ router = APIRouter(prefix="/production-orders", tags=["production-orders"])
 
 
 @router.get("/workflow")
-def get_production_order_workflow() -> dict:
+def get_production_order_workflow(
+    _: UserContext = Depends(require_permission("production:read")),
+) -> dict:
     return success_response(
         ProductionOrderWorkflowService().checklist(),
         "production order workflow",

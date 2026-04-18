@@ -1,0 +1,25 @@
+# وضع تطوير الواجهة: ربط مجلد frontend من الجهاز بالحاوية (يظهر التعديل فوراً بعد الحفظ).
+# من جذر المستودع:
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build frontend
+#
+# الواجهة من المتصفح: http://localhost:13000 (أو FRONTEND_PUBLISH_PORT اللي حددته).
+#
+# لو كنت تستخدم الصورة الإنتاجية فقط، لازم تعيد البناء بعد كل تغيير واجهة:
+#   docker compose -f compose.yaml build --no-cache frontend && docker compose -f compose.yaml up -d frontend
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/docker/dev.Dockerfile
+    volumes:
+      - ./frontend:/app
+      - langry_frontend_node_modules:/app/node_modules
+    environment:
+      NODE_ENV: development
+      PORT: "3000"
+    healthcheck:
+      disable: true
+
+volumes:
+  langry_frontend_node_modules:

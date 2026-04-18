@@ -20,6 +20,10 @@ const navTree = [
         note: "عروض الأسعار، الأوامر والفواتير",
         children: [
           { href: "/sales", label: "نظرة عامة" },
+          { href: "/sales/orders", label: "أوامر البيع" },
+          { href: "/sales/orders/new", label: "أمر بيع جديد" },
+          { href: "/sales/invoices", label: "فواتير المبيعات" },
+          { href: "/sales/invoices/new", label: "فاتورة مبيعات جديدة" },
         ],
       },
       {
@@ -28,6 +32,8 @@ const navTree = [
         note: "من الطلب للترسية وأمر الشراء",
         children: [
           { href: "/procurement", label: "نظرة عامة" },
+          { href: "/procurement/orders", label: "أوامر الشراء" },
+          { href: "/procurement/orders/new", label: "أمر شراء جديد" },
         ],
       },
     ],

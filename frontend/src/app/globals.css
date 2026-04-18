@@ -15,6 +15,12 @@
   --radius-xl: 28px;
   --radius-lg: 22px;
   --radius-md: 16px;
+  /* aliases used by النماذج والأزرار — كانت ناقصة فكانت الحقول شبه مخفية */
+  --foreground: var(--text);
+  --bg-card: var(--surface-strong);
+  --accent-mint: var(--mint);
+  --accent-coral: var(--coral);
+  --accent-blue: var(--blue);
 }
 
 [data-theme="dark"] {
@@ -31,6 +37,11 @@
   --violet: #a497ff;
   --accent: #7a95ff;
   --shadow: 0 18px 56px rgba(1, 7, 20, 0.52);
+  --foreground: var(--text);
+  --bg-card: var(--surface-strong);
+  --accent-mint: var(--mint);
+  --accent-coral: var(--coral);
+  --accent-blue: var(--blue);
 }
 
 * {
@@ -590,6 +601,30 @@ a {
   font-size: 1rem;
 }
 
+.mini-title--section {
+  margin-top: 4px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--stroke);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.form-page-alert {
+  margin: 0 0 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in oklab, var(--mint) 42%, var(--stroke));
+  background: color-mix(in oklab, var(--mint) 12%, var(--surface-strong));
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.form-page-alert strong {
+  color: var(--text);
+}
+
 @media (max-width: 1100px) {
   .workspace-shell {
     grid-template-columns: 1fr;
@@ -677,8 +712,8 @@ a {
   padding: 10px 12px;
   border-radius: 8px;
   border: 1px solid rgba(124, 142, 197, 0.2);
-  background: var(--bg-card);
-  color: var(--foreground);
+  background: var(--bg-card, var(--surface-strong));
+  color: var(--foreground, var(--text));
   font-family: inherit;
   font-size: 0.95rem;
   transition: border-color 0.2s;
@@ -743,4 +778,141 @@ a {
   background: var(--muted);
   cursor: not-allowed;
   opacity: 0.6;
+}
+
+.file-field-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.file-field-hint--spaced {
+  margin-top: 6px;
+}
+
+.file-field-block {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px dashed color-mix(in oklab, var(--stroke) 85%, var(--mint));
+  background: color-mix(in oklab, var(--surface-strong) 92%, var(--mint) 8%);
+}
+
+.file-field-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.file-field-label-row > label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.file-field-summary {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.file-field-dropzone {
+  position: relative;
+  margin-top: 10px;
+  min-height: 88px;
+  border-radius: 12px;
+  border: 1px solid var(--stroke);
+  background: var(--surface-strong);
+  overflow: hidden;
+}
+
+.file-field-native-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.file-field-native-input:disabled {
+  cursor: not-allowed;
+}
+
+.file-field-dropzone-label {
+  display: grid;
+  gap: 4px;
+  padding: 18px 16px;
+  text-align: center;
+  pointer-events: none;
+  position: relative;
+  z-index: 1;
+}
+
+.file-field-dropzone-title {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.file-field-dropzone-sub {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.payment-block-highlight {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--stroke);
+  background: color-mix(in oklab, var(--surface-strong) 94%, var(--blue) 6%);
+}
+
+.payment-block-title {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.file-field-preview-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.file-field-preview-thumb {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--stroke);
+  background: var(--surface-strong);
+}
+
+.payment-method-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  align-items: center;
+}
+
+.payment-method-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.payment-method-options input[type="radio"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--mint);
 }

@@ -18,25 +18,33 @@ export function resolveApiBaseUrl() {
   );
 }
 
+// يُستخدم هذا الدالة من Server Components فقط.
+// لا يُرسَل أي API token أو هوية مستخدم من المتصفح (client-side).
 export async function fetchApi<T>(path: string, fallback: T): Promise<T> {
-  try {
-    const apiToken =
-      typeof window === "undefined"
-        ? process.env.INTERNAL_API_TOKEN || process.env.NEXT_PUBLIC_API_TOKEN
-        : process.env.NEXT_PUBLIC_API_TOKEN;
+  // حماية: لا اتصال بالباكند من المتصفح مباشرة.
+  if (typeof window !== "undefined") {
+    return fallback;
+  }
 
-    const headers: HeadersInit = {
-      "Content-Type": "application/json",
-    };
-    if (apiToken) {
-      headers.Authorization = `Bearer ${apiToken}`;
-      headers["x-user-id"] = "ui-user";
-      headers["x-roles"] = "admin";
+  try {
+    const apiToken = process.env.INTERNAL_API_TOKEN;
+    if (!apiToken) {
+      console.error("[fetchApi] INTERNAL_API_TOKEN is not set — skipping request");
+      return fallback;
     }
+
+    // هوية المستخدم الداخلي المُدار بالكامل server-side عبر متغيرات البيئة
+    const userId = process.env.INTERNAL_USER_ID || "system";
+    const userRoles = process.env.INTERNAL_USER_ROLES || "ops";
 
     const response = await fetch(`${resolveApiBaseUrl()}${path}`, {
       cache: "no-store",
-      headers,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiToken}`,
+        "x-user-id": userId,
+        "x-roles": userRoles,
+      },
     });
 
     if (!response.ok) {

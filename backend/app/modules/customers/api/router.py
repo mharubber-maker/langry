@@ -12,7 +12,9 @@ router = APIRouter(prefix="/customers", tags=["customers"])
 
 
 @router.get("/onboarding-checklist")
-def get_customer_onboarding_checklist() -> dict:
+def get_customer_onboarding_checklist(
+    _: object = Depends(require_permission("master_data:read")),
+) -> dict:
     return success_response(
         CustomerPolicyService().onboarding_checklist(),
         "customer onboarding checklist",

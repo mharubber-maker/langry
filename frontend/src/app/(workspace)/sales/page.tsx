@@ -19,6 +19,26 @@ export default async function SalesPage() {
         badge="أمر بيع ← صرف بضاعة ← فاتورة مبيعات"
       />
 
+      <SectionCard
+        kicker="رفع صور وطرق دفع"
+        title="صور التصاميم ونقدي أو فودافون كاش أو إنستاباي"
+        description="من هذه الصفحة ادخل على «إنشاء أمر بيع» أو «فاتورة جديدة»؛ في أول بطاقة في النموذج ستجد مربع رفع الصور وأزرار طريقة الدفع وصور التحويل."
+        action={
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <Link href="/sales/orders/new" className="primary-btn">
+              أمر بيع جديد (مرفقات ودفع)
+            </Link>
+            <Link href="/sales/invoices/new" className="ghost-btn">
+              فاتورة جديدة (مرفقات ودفع)
+            </Link>
+          </div>
+        }
+      >
+        <p className="empty-table" style={{ margin: 0 }}>
+          لو الحقول مش ظاهرة: أعد بناء صورة الواجهة أو استخدم compose.dev.yaml مع ربط مجلد frontend.
+        </p>
+      </SectionCard>
+
       <section className="metrics-grid">
         <MetricCard
           href="/sales/orders"

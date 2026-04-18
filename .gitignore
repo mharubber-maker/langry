@@ -7,3 +7,8 @@ frontend/.next/
 backend/__pycache__/
 backend/**/*.pyc
 backend/.pytest_cache/
+
+# ملفات بيانات الاعتماد — لا تُرفع للـ Git أبداً
+backend/deploy/env/api.env
+backend/deploy/env/*.env
+!backend/deploy/env/*.env.example

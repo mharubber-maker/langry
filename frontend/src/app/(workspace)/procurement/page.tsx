@@ -56,6 +56,21 @@ export default async function ProcurementPage() {
       </section>
 
       <SectionCard
+        kicker="رفع صور وطرق دفع"
+        title="أمر شراء جديد: تصاميم ودفع"
+        description="في صفحة «أمر شراء جديد» ستجد في البطاقة الأولى رفع صور التصاميم واختيار نقدي أو فودافون كاش أو إنستاباي وصور التحويل."
+        action={
+          <Link href="/procurement/orders/new" className="primary-btn">
+            أمر شراء جديد (مرفقات ودفع)
+          </Link>
+        }
+      >
+        <p className="empty-table" style={{ margin: 0 }}>
+          لو التعديلات مش ظاهرة: أعد بناء صورة الواجهة أو استخدم compose.dev.yaml مع ربط مجلد frontend.
+        </p>
+      </SectionCard>
+
+      <SectionCard
         kicker="تدفق المستندات"
         title="مسار المشتريات"
         description="شريط بصري واحد بيوضح حركة الأحجام الحالية عبر دورة التوريد."

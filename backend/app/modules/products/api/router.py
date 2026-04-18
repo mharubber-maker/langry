@@ -12,7 +12,9 @@ router = APIRouter(prefix="/products", tags=["products"])
 
 
 @router.get("/types")
-def get_product_types() -> dict:
+def get_product_types(
+    _: object = Depends(require_permission("master_data:read")),
+) -> dict:
     return success_response(ProductBlueprintService().types(), "product types")
 
 
