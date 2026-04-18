@@ -2,7 +2,7 @@ type HeroProps = {
   title: string;
   description: string;
   eyebrow: string;
-  badge: string;
+  badge?: string;
 };
 
 export function Hero({ title, description, eyebrow, badge }: HeroProps) {
@@ -13,7 +13,7 @@ export function Hero({ title, description, eyebrow, badge }: HeroProps) {
         <h1 className="hero-panel__title">{title}</h1>
         <p className="hero-panel__description">{description}</p>
       </div>
-      <div className="hero-panel__badge">{badge}</div>
+      {badge && <div className="hero-panel__badge">{badge}</div>}
     </section>
   );
 }

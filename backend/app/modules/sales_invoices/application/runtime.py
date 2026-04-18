@@ -22,6 +22,8 @@ class SalesInvoiceRuntimeService:
         invoice = SalesInvoice(
             customer_id=payload["customer_id"],
             sales_order_id=payload.get("sales_order_id"),
+            payment_method=payload.get("payment_method"),
+            transfer_image_url=payload.get("transfer_image_url"),
         )
         for item in payload["items"]:
             invoice.add_item(SalesInvoiceItem(**item))

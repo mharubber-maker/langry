@@ -1,5 +1,4 @@
 from datetime import UTC, datetime
-from uuid import uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -9,6 +8,7 @@ from app.db.models.inventory import (
     StockTransferModel,
 )
 from app.modules.inventory.domain.entities import StockTransfer
+from app.shared.utils import generate_uuid
 
 
 class SQLAlchemyStockTransferRepository:
@@ -17,7 +17,7 @@ class SQLAlchemyStockTransferRepository:
 
     def add(self, transfer: StockTransfer, transfer_date: datetime | None = None) -> StockTransferModel:
         row = StockTransferModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             transfer_no=transfer.reference,
             from_warehouse_id=transfer.from_warehouse_id,
             to_warehouse_id=transfer.to_warehouse_id,
@@ -30,7 +30,7 @@ class SQLAlchemyStockTransferRepository:
         for item in transfer.items:
             self.session.add(
                 StockTransferItemModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     stock_transfer_id=row.id,
                     product_id=item.product_id,
                     quantity=item.quantity,

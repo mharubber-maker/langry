@@ -1,5 +1,4 @@
 from datetime import UTC, datetime
-from uuid import uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -17,6 +16,7 @@ from app.db.models.supplier_quotations import (
 )
 from app.modules.request_for_quotations.domain.entities import RequestForQuotation
 from app.modules.supplier_quotations.domain.entities import SupplierQuotation
+from app.shared.utils import generate_uuid
 
 
 class SQLAlchemyRequestForQuotationRepository:
@@ -25,7 +25,7 @@ class SQLAlchemyRequestForQuotationRepository:
 
     def add(self, rfq: RequestForQuotation, rfq_no: str) -> RequestForQuotationModel:
         row = RequestForQuotationModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             purchase_request_id=rfq.purchase_request_id,
             rfq_no=rfq_no,
             status=rfq.status.value,
@@ -37,7 +37,7 @@ class SQLAlchemyRequestForQuotationRepository:
         for item in rfq.items:
             self.session.add(
                 RequestForQuotationItemModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     rfq_id=row.id,
                     product_id=item.product_id,
                     quantity=item.quantity,
@@ -80,7 +80,7 @@ class SQLAlchemySupplierQuotationRepository:
 
     def add(self, quotation: SupplierQuotation, quotation_no: str) -> SupplierQuotationModel:
         row = SupplierQuotationModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             rfq_id=quotation.rfq_id,
             supplier_id=quotation.supplier_id,
             quotation_no=quotation_no,
@@ -94,7 +94,7 @@ class SQLAlchemySupplierQuotationRepository:
         for item in quotation.items:
             self.session.add(
                 SupplierQuotationItemModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     supplier_quotation_id=row.id,
                     product_id=item.product_id,
                     quantity=item.quantity,
@@ -169,7 +169,7 @@ class SQLAlchemySupplierQuotationNegotiationRepository:
         negotiated_by: str | None,
     ) -> SupplierQuotationNegotiationRoundModel:
         row = SupplierQuotationNegotiationRoundModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             supplier_quotation_id=quotation_id,
             round_no=round_no,
             note=note,
@@ -182,7 +182,7 @@ class SQLAlchemySupplierQuotationNegotiationRepository:
         for item in items:
             self.session.add(
                 SupplierQuotationNegotiationRoundItemModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     negotiation_round_id=row.id,
                     product_id=str(item["product_id"]),
                     unit_price=float(item["unit_price"]),
@@ -218,7 +218,7 @@ class SQLAlchemySupplierQuotationAwardRepository:
         awarded_by: str | None,
     ) -> SupplierQuotationAwardModel:
         row = SupplierQuotationAwardModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             rfq_id=rfq_id,
             supplier_quotation_id=quotation_id,
             price_score=price_score,

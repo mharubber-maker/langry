@@ -18,6 +18,7 @@ from app.db.models.document_workflow import (
     DocumentNumberSeriesModel,
     DocumentStatusHistoryModel,
 )
+from app.db.models.hr import EmployeeModel, EmployeePaymentModel
 from app.db.models.inventory import (
     InventoryAdjustmentItemModel,
     InventoryAdjustmentModel,
@@ -43,6 +44,7 @@ from app.db.models.qc import QcInspectionModel
 from app.db.models.purchase_requests import PurchaseRequestItemModel, PurchaseRequestModel
 from app.db.models.sales_invoices import SalesInvoiceItemModel, SalesInvoiceModel
 from app.db.models.sales_orders import SalesOrderItemModel, SalesOrderModel
+from app.db.models.shipping import ShippingOrderModel
 from app.db.models.suppliers import SupplierModel
 from app.db.models.supplier_quotations import (
     SupplierQuotationAwardModel,
@@ -67,6 +69,8 @@ __all__ = [
     "DocumentAccountingProfileModel",
     "DocumentNumberSeriesModel",
     "DocumentStatusHistoryModel",
+    "EmployeeModel",
+    "EmployeePaymentModel",
     "InventoryAdjustmentItemModel",
     "InventoryAdjustmentModel",
     "InventoryTxnTypeModel",
@@ -95,6 +99,7 @@ __all__ = [
     "SalesInvoiceModel",
     "SalesOrderItemModel",
     "SalesOrderModel",
+    "ShippingOrderModel",
     "StockCountItemModel",
     "StockCountModel",
     "StockTransferItemModel",

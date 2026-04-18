@@ -100,6 +100,8 @@ export type SalesInvoiceRow = {
   invoice_no: string;
   status: string;
   items_count: number;
+  payment_method?: string | null;
+  transfer_image_url?: string | null;
 };
 
 export type PostingProfileRow = {
@@ -158,4 +160,4 @@ export type WarehouseRow = {
   name: string;
   location?: string;
   is_active: boolean;
-};;
+};

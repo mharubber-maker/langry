@@ -1,15 +1,17 @@
-import { fetchApi } from "@/shared/lib/api";
 import { SalesInvoiceRow } from "@/shared/types/api";
 
 export type CreateSalesInvoicePayload = {
   customer_id: string;
   sales_order_ref?: string;
   invoice_no: string;
+  payment_method?: string;
+  transfer_image_url?: string;
   items: {
     product_id: string;
     quantity: number;
     unit_price: number;
     tax_rate: number;
+    design_image_url?: string;
   }[];
   discount_value: number;
   discount_type: "percentage" | "fixed";

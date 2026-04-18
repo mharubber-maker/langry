@@ -1,9 +1,8 @@
-from uuid import uuid4
-
 from app.core.exceptions import DomainError
 from app.db.models.posting_profiles import DocumentAccountingProfileModel
 from app.db.repositories.posting_profiles import SQLAlchemyPostingProfileRepository
 from app.modules.posting_profiles.domain.entities import DocumentAccountingProfile
+from app.shared.utils import generate_uuid
 
 
 class PostingProfileRuntimeService:
@@ -15,7 +14,7 @@ class PostingProfileRuntimeService:
         profile.validate()
 
         row = DocumentAccountingProfileModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             document_type=profile.document_type,
             event_code=profile.event_code,
             debit_account_id=profile.debit_account_id,

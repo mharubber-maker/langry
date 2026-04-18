@@ -34,10 +34,10 @@ export function AttachmentsAndPaymentFields({
 
       <div className="form-group payment-block-highlight">
         <span className="payment-block-title" id={payLabelId}>
-          طريقة الدفع
+          اختر طريقة التحصيل المفضلة:
         </span>
         <div className="payment-method-options" role="radiogroup" aria-labelledby={payLabelId}>
-          <label>
+          <label className={paymentMethod === "CASH" ? "is-selected" : ""}>
             <input
               type="radio"
               name="payment_method"
@@ -45,9 +45,9 @@ export function AttachmentsAndPaymentFields({
               checked={paymentMethod === "CASH"}
               onChange={() => onPaymentMethodChange("CASH")}
             />
-            نقدي
+            <span>نقدي</span>
           </label>
-          <label>
+          <label className={paymentMethod === "VODAFONE_CASH" ? "is-selected" : ""}>
             <input
               type="radio"
               name="payment_method"
@@ -55,9 +55,9 @@ export function AttachmentsAndPaymentFields({
               checked={paymentMethod === "VODAFONE_CASH"}
               onChange={() => onPaymentMethodChange("VODAFONE_CASH")}
             />
-            فودافون كاش
+            <span>فودافون كاش</span>
           </label>
-          <label>
+          <label className={paymentMethod === "INSTAPAY" ? "is-selected" : ""}>
             <input
               type="radio"
               name="payment_method"
@@ -65,7 +65,7 @@ export function AttachmentsAndPaymentFields({
               checked={paymentMethod === "INSTAPAY"}
               onChange={() => onPaymentMethodChange("INSTAPAY")}
             />
-            إنستاباي (انستا)
+            <span>إنستاباي (انستا)</span>
           </label>
         </div>
         <p className="file-field-hint file-field-hint--spaced">

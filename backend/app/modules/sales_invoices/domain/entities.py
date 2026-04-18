@@ -9,6 +9,7 @@ class SalesInvoiceItem:
     product_id: str
     quantity: float
     unit_price: float
+    design_image_url: str | None = None
 
     def __post_init__(self) -> None:
         if self.quantity <= 0:
@@ -22,6 +23,8 @@ class SalesInvoice:
     customer_id: str
     sales_order_id: str | None = None
     status: DocumentStatus = DocumentStatus.DRAFT
+    payment_method: str | None = None
+    transfer_image_url: str | None = None
     items: list[SalesInvoiceItem] = field(default_factory=list)
 
     def add_item(self, item: SalesInvoiceItem) -> None:

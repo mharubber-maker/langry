@@ -1,7 +1,8 @@
 from dataclasses import dataclass, field
-from uuid import uuid4
+
+from app.shared.utils.ids import generate_uuid
 
 
 @dataclass(slots=True)
 class UUIDMixin:
-    id: str = field(default_factory=lambda: str(uuid4()))
+    id: str = field(default_factory=generate_uuid)

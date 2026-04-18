@@ -57,6 +57,15 @@ const navTree = [
           { href: "/inventory", label: "نظرة عامة" },
         ],
       },
+      {
+        href: "/logistics",
+        label: "الشحن والتوزيع",
+        note: "إدارة الشحنات وخطوط التوزيع",
+        children: [
+          { href: "/logistics", label: "نظرة عامة" },
+          { href: "/logistics/shipping-orders", label: "أوامر الشحن" },
+        ],
+      },
     ],
   },
   {
@@ -68,6 +77,15 @@ const navTree = [
         note: "الترحيل والرقابة المحاسبية",
         children: [
           { href: "/finance", label: "نظرة عامة" },
+        ],
+      },
+      {
+        href: "/hr",
+        label: "شئون العاملين",
+        note: "بيانات الموظفين والرواتب",
+        children: [
+          { href: "/hr", label: "نظرة عامة" },
+          { href: "/hr/employees", label: "الموظفون" },
         ],
       },
       {

@@ -1,168 +1,175 @@
 "use client";
 
 import { Hero } from "@/features/dashboard/components/hero";
+import { createPurchaseOrder } from "@/features/procurement/api/create-purchase-order";
 import {
   AttachmentsAndPaymentFields,
   type PaymentMethodOption,
 } from "@/shared/ui/attachments-and-payment-fields";
-import { SectionCard } from "@/shared/ui/section-card";
-import Link from "next/link";
 import { useState } from "react";
 
 export default function NewPurchaseOrderPage() {
+  const [rows, setRows] = useState<number[]>([1]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [rows, setRows] = useState([1]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodOption>("CASH");
 
   const addRow = () => setRows([...rows, rows.length + 1]);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     const transferInput = form.elements.namedItem("transfer_proof") as HTMLInputElement | null;
-    if (paymentMethod !== "CASH" && transferInput && (!transferInput.files || transferInput.files.length === 0)) {
-      alert("يرجى إرفاق صورة إيصال التحويل عند اختيار فودافون كاش أو إنستاباي.");
+    
+    if ((paymentMethod === "VODAFONE_CASH" || paymentMethod === "INSTAPAY") && (!transferInput || !transferInput.files?.length)) {
+      alert("برجاء إرفاق صورة التحويل.");
       return;
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    
+    // Build payload
+    const formData = new FormData(form);
+    const supplier_id = formData.get("supplier_id") as string;
+    const order_no = `PO-${Math.floor(Math.random() * 10000)}`;
+    const items = rows.map((rowId) => ({
+      product_id: formData.get(`line_${rowId}_product`) as string,
+      quantity: Number(formData.get(`line_${rowId}_qty`)),
+      unit_cost: Number(formData.get(`line_${rowId}_cost`)),
+    }));
+
+    try {
+      await createPurchaseOrder({
+        supplier_id,
+        order_no,
+        items,
+      });
       alert("تم حفظ أمر الشراء بنجاح!");
       window.location.href = "/procurement/orders";
-    }, 1000);
+    } catch (error) {
+      alert("حدث خطأ أثناء حفظ أمر الشراء. يرجى المحاولة مرة أخرى.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="page-stack">
       <Hero
-        eyebrow="المشتريات"
-        title="إنشاء أمر شراء جديد"
-        description="في البطاقة الأولى: المورد والتواريخ، ثم مباشرة صور التصاميم وطريقة الدفع وصور التحويل عند الحاجة."
-        badge="أمر شراء"
+        eyebrow="أمر شراء جديد"
+        title="تأكيد الشراء (إدراج الدفع والمرفقات)"
+        description="هذه الشاشة تمثل مسودة لأمر شراء، مع إضافة متطلبات المصنع لرفع صور التصاميم واختيار طريقة الدفع المطلوبة (نقدي، فودافون كاش، إنستاباي) ورفع إثبات التحويل إن لزم الأمر."
       />
 
-      <form className="page-stack" onSubmit={handleSubmit}>
-        <SectionCard
-          kicker="الخطوة 1"
-          title="بيانات أمر الشراء، المرفقات والدفع"
-          description="حقول رفع الصور وطرق الدفع (نقدي / فودافون كاش / إنستاباي) في هذه البطاقة أسفل المورد مباشرة."
-        >
-          <div className="standard-form">
-            <p className="form-page-alert" role="note">
-              <strong>تنبيه:</strong> «اختر صوراً من الجهاز» لصور التصاميم المعتمدة؛ ثم اختر طريقة الدفع؛ عند فودافون كاش أو
-              إنستاباي يظهر رفع صور التحويل.
-            </p>
-
-            <div className="form-row">
-              <div className="form-group">
+      <form className="base-card" onSubmit={handleSubmit}>
+        <div className="card-header">
+          <h2 className="card-title">بيانات الأمر</h2>
+        </div>
+        <div className="card-body" style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+          
+          {/* قسم الموردين */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+            <div className="form-group">
                 <label htmlFor="po-supplier">المورد</label>
                 <select id="po-supplier" name="supplier_id" required className="form-control">
                   <option value="">-- اختر المورد --</option>
+                  {/* These should ideally be fetched from the backend */}
                   <option value="1">مصنع الخيوط الذهبية</option>
                   <option value="2">شركة الأقمشة الحديثة</option>
                   <option value="3">مورد الإكسسوارات الفنية</option>
                 </select>
-              </div>
-              <div className="form-group">
-                <label htmlFor="po-order-date">تاريخ الأمر</label>
+            </div>
+            <div className="form-group">
+                <label htmlFor="po-date">تاريخ الإصدار المتوقع</label>
                 <input
-                  id="po-order-date"
-                  name="order_date"
                   type="date"
-                  required
+                  id="po-date"
                   className="form-control"
                   defaultValue={new Date().toISOString().split("T")[0]}
                 />
-              </div>
-              <div className="form-group">
-                <label htmlFor="po-expected">تاريخ التوريد المتوقع</label>
-                <input id="po-expected" name="expected_date" type="date" className="form-control" />
-              </div>
             </div>
-
-            <h3 className="mini-title mini-title--section">صور التصاميم وطريقة الدفع</h3>
-            <AttachmentsAndPaymentFields
-              idPrefix="po-new"
-              paymentMethod={paymentMethod}
-              onPaymentMethodChange={setPaymentMethod}
-            />
           </div>
-        </SectionCard>
 
-        <SectionCard kicker="الخطوة 2" title="الأصناف المطلوب توريدها" description="الأصناف والكميات وتكلفة الوحدة.">
-          <div className="standard-form">
-            <table className="form-table">
-              <thead>
-                <tr>
-                  <th>الصنف</th>
-                  <th>الكمية</th>
-                  <th>تكلفة الوحدة</th>
-                  <th>الإجمالي</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((rowId) => (
-                  <tr key={rowId}>
-                    <td>
-                      <select
-                        className="form-control"
-                        name={`line_${rowId}_product`}
-                        required
-                        aria-label={`الصنف، السطر ${rowId}`}
-                      >
-                        <option value="">-- اختر --</option>
-                        <option value="1">قماش قطن عرض 150</option>
-                        <option value="2">شريط مطاطي عرض 2 سم</option>
-                      </select>
-                    </td>
-                    <td>
-                      <input
-                        type="number"
-                        className="form-control"
-                        name={`line_${rowId}_qty`}
-                        min="1"
-                        defaultValue="10"
-                        required
-                        aria-label={`الكمية، السطر ${rowId}`}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="number"
-                        className="form-control"
-                        name={`line_${rowId}_cost`}
-                        min="1"
-                        defaultValue="45"
-                        required
-                        aria-label={`تكلفة الوحدة، السطر ${rowId}`}
-                      />
-                    </td>
-                    <td>
-                      <span style={{ padding: "8px", display: "block", color: "var(--muted)" }}>450 EGP</span>
-                    </td>
+          {/* قسم المرفقات والدفع (مستورد كمركب UI مشترك) */}
+          <AttachmentsAndPaymentFields 
+            idPrefix="procurement-order"
+            paymentMethod={paymentMethod}
+            onPaymentMethodChange={setPaymentMethod}
+            showDesignUpload={false}
+          />
+
+          <hr style={{ border: "0", borderTop: "1px solid var(--border)", margin: "1rem 0" }} />
+
+          {/* جدول الأصناف */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <h3 style={{ fontSize: "1rem", margin: 0, color: "var(--foreground)" }}>أصناف أمر الشراء</h3>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", minWidth: "600px" }}>
+                <thead>
+                  <tr style={{ borderBottom: "2px solid var(--border)", textAlign: "right" }}>
+                    <th style={{ padding: "0.75rem", color: "var(--muted)", fontWeight: 500, fontSize: "0.875rem" }}>الصنف</th>
+                    <th style={{ padding: "0.75rem", color: "var(--muted)", fontWeight: 500, fontSize: "0.875rem", width: "120px" }}>الكمية</th>
+                    <th style={{ padding: "0.75rem", color: "var(--muted)", fontWeight: 500, fontSize: "0.875rem", width: "150px" }}>سعر الوحدة</th>
+                    <th style={{ padding: "0.75rem", color: "var(--muted)", fontWeight: 500, fontSize: "0.875rem", width: "150px" }}>الإجمالي</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-
+                </thead>
+                <tbody>
+                  {rows.map((rowId) => (
+                    <tr key={rowId} style={{ borderBottom: "1px solid var(--border-light)" }}>
+                      <td style={{ padding: "0.5rem" }}>
+                        <select
+                          required
+                          name={`line_${rowId}_product`}
+                          className="form-control"
+                          aria-label={`الصنف، السطر ${rowId}`}
+                        >
+                          <option value="">-- اختر --</option>
+                          {/* These should ideally be fetched from the backend */}
+                          <option value="1">قماش قطن عرض 150</option>
+                          <option value="2">شريط مطاطي عرض 2 سم</option>
+                        </select>
+                      </td>
+                      <td style={{ padding: "0.5rem" }}>
+                        <input
+                          required
+                          type="number"
+                          name={`line_${rowId}_qty`}
+                          min="1"
+                          className="form-control"
+                          aria-label={`الكمية، السطر ${rowId}`}
+                        />
+                      </td>
+                      <td style={{ padding: "0.5rem" }}>
+                        <input
+                          required
+                          type="number"
+                          step="0.01"
+                          name={`line_${rowId}_cost`}
+                          className="form-control"
+                          aria-label={`التكلفة، السطر ${rowId}`}
+                        />
+                      </td>
+                      <td>
+                        <span style={{ padding: "8px", display: "block", color: "var(--muted)" }}>-</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <button
               type="button"
               className="ghost-btn"
-              style={{ marginTop: "12px", marginBottom: "8px" }}
               onClick={addRow}
+              style={{ alignSelf: "flex-start" }}
             >
-              + إضافة صنف آخر
+              + إضافة صنف
             </button>
           </div>
-        </SectionCard>
 
-        <div className="form-actions" style={{ marginTop: 0 }}>
-          <Link href="/procurement" className="ghost-btn">
-            إلغاء
-          </Link>
+        </div>
+        <div className="card-footer" style={{ justifyContent: "flex-end" }}>
           <button type="submit" className="primary-btn" disabled={isSubmitting}>
-            {isSubmitting ? "جاري الحفظ..." : "حفظ أمر الشراء"}
+            {isSubmitting ? "جاري الحفظ..." : "حفظ الأمر"}
           </button>
         </div>
       </form>

@@ -1,11 +1,11 @@
 from datetime import UTC, datetime
-from uuid import uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models.supplier_pricing import SupplierProductPriceModel
 from app.modules.supplier_pricing.domain.entities import SupplierProductPrice
+from app.shared.utils import generate_uuid
 
 
 class SQLAlchemySupplierProductPriceRepository:
@@ -14,7 +14,7 @@ class SQLAlchemySupplierProductPriceRepository:
 
     def add(self, price: SupplierProductPrice) -> SupplierProductPriceModel:
         row = SupplierProductPriceModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             supplier_id=price.supplier_id,
             product_id=price.product_id,
             unit_price=price.unit_price,

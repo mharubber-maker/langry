@@ -1,6 +1,5 @@
-from uuid import uuid4
-
 from app.db.repositories.common import SQLAlchemyModelRepository
+from app.shared.utils import generate_uuid
 
 
 class MasterDataRuntimeService:
@@ -10,7 +9,7 @@ class MasterDataRuntimeService:
         self.order_by_field = order_by_field
 
     def create(self, payload: dict) -> object:
-        instance = self.model(id=str(uuid4()), **payload)
+        instance = self.model(id=generate_uuid(), **payload)
         self.repository.add(instance)
         return instance
 

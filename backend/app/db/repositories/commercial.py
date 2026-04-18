@@ -1,5 +1,4 @@
 from datetime import UTC, datetime
-from uuid import uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -14,6 +13,7 @@ from app.modules.purchase_orders.domain.entities import PurchaseOrder
 from app.modules.purchase_receipts.domain.entities import PurchaseReceipt
 from app.modules.sales_invoices.domain.entities import SalesInvoice
 from app.modules.sales_orders.domain.entities import SalesOrder
+from app.shared.utils import generate_uuid
 
 
 class SQLAlchemyPurchaseRequestRepository:
@@ -22,7 +22,7 @@ class SQLAlchemyPurchaseRequestRepository:
 
     def add(self, request: PurchaseRequest, request_no: str) -> PurchaseRequestModel:
         row = PurchaseRequestModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             requester_id=request.requester_id,
             request_no=request_no,
             status=request.status.value,
@@ -34,7 +34,7 @@ class SQLAlchemyPurchaseRequestRepository:
         for item in request.items:
             self.session.add(
                 PurchaseRequestItemModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     purchase_request_id=row.id,
                     product_id=item.product_id,
                     quantity=item.quantity,
@@ -70,7 +70,7 @@ class SQLAlchemySalesOrderRepository:
 
     def add(self, order: SalesOrder, order_no: str) -> SalesOrderModel:
         row = SalesOrderModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             customer_id=order.customer_id,
             order_no=order_no,
             status=order.status.value,
@@ -82,7 +82,7 @@ class SQLAlchemySalesOrderRepository:
         for item in order.items:
             self.session.add(
                 SalesOrderItemModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     sales_order_id=row.id,
                     product_id=item.product_id,
                     quantity=item.quantity,
@@ -125,7 +125,7 @@ class SQLAlchemyPurchaseOrderRepository:
         supplier_quotation_id: str | None = None,
     ) -> PurchaseOrderModel:
         row = PurchaseOrderModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             supplier_id=order.supplier_id,
             purchase_request_id=purchase_request_id,
             supplier_quotation_id=supplier_quotation_id,
@@ -139,7 +139,7 @@ class SQLAlchemyPurchaseOrderRepository:
         for item in order.items:
             self.session.add(
                 PurchaseOrderItemModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     purchase_order_id=row.id,
                     product_id=item.product_id,
                     quantity=item.quantity,
@@ -176,7 +176,7 @@ class SQLAlchemyPurchaseReceiptRepository:
 
     def add(self, receipt: PurchaseReceipt, receipt_no: str) -> PurchaseReceiptModel:
         row = PurchaseReceiptModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             purchase_order_id=receipt.purchase_order_id,
             warehouse_id=receipt.warehouse_id,
             supplier_id=receipt.supplier_id,
@@ -190,7 +190,7 @@ class SQLAlchemyPurchaseReceiptRepository:
         for item in receipt.items:
             self.session.add(
                 PurchaseReceiptItemModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     purchase_receipt_id=row.id,
                     product_id=item.product_id,
                     quantity_received=item.quantity_received,
@@ -227,12 +227,14 @@ class SQLAlchemySalesInvoiceRepository:
 
     def add(self, invoice: SalesInvoice, invoice_no: str) -> SalesInvoiceModel:
         row = SalesInvoiceModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             customer_id=invoice.customer_id,
             sales_order_id=invoice.sales_order_id,
             invoice_no=invoice_no,
             status=invoice.status.value,
             invoice_date=datetime.now(UTC),
+            payment_method=invoice.payment_method,
+            transfer_image_url=invoice.transfer_image_url,
         )
         self.session.add(row)
         self.session.flush()
@@ -240,11 +242,12 @@ class SQLAlchemySalesInvoiceRepository:
         for item in invoice.items:
             self.session.add(
                 SalesInvoiceItemModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     sales_invoice_id=row.id,
                     product_id=item.product_id,
                     quantity=item.quantity,
                     unit_price=item.unit_price,
+                    design_image_url=item.design_image_url,
                 )
             )
 

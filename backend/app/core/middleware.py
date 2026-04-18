@@ -1,9 +1,10 @@
 import logging
 from time import perf_counter
-from uuid import uuid4
 
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
+
+from app.shared.utils import generate_uuid
 
 logger = logging.getLogger(__name__)
 audit_logger = logging.getLogger("security.audit")
@@ -13,7 +14,7 @@ _SECURITY_STATUS_CODES = {401, 403, 429}
 
 class RequestContextMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):  # type: ignore[no-untyped-def]
-        request_id = str(uuid4())
+        request_id = generate_uuid()
         started_at = perf_counter()
         response = await call_next(request)
         elapsed_ms = round((perf_counter() - started_at) * 1000, 2)

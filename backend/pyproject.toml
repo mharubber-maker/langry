@@ -17,6 +17,7 @@ dependencies = [
     "pydantic>=2.9,<3.0",
     "pydantic-settings>=2.6,<3.0",
     "slowapi>=0.1.9,<1.0",
+    "uuid6>=2024.1.12,<2025.0.0",
 ]
 
 [project.optional-dependencies]

@@ -20,6 +20,10 @@ class SalesInvoiceModel(Base, TimestampedModel):
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     row_version: Mapped[int] = mapped_column(BigInteger, nullable=False, default=1)
 
+    # حقول جديدة للدفع وصورة التحويل
+    payment_method: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    transfer_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     items: Mapped[list["SalesInvoiceItemModel"]] = relationship(
         back_populates="sales_invoice",
         cascade="all, delete-orphan",
@@ -48,5 +52,8 @@ class SalesInvoiceItemModel(Base):
     quantity: Mapped[float] = mapped_column(Float, nullable=False)
     unit_price: Mapped[float] = mapped_column(Float, nullable=False)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # حقل جديد لصورة التصميم/الصنف
+    design_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     sales_invoice: Mapped[SalesInvoiceModel] = relationship(back_populates="items")

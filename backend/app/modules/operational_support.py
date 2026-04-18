@@ -1,12 +1,11 @@
-from uuid import uuid4
-
 from app.modules.document_workflow.application.services import DocumentWorkflowService
 from app.modules.document_workflow.domain.entities import DocumentStatusChange
 from app.shared.enums.document_status import DocumentStatus
+from app.shared.utils import generate_uuid
 
 
 def generate_document_code(prefix: str) -> str:
-    return f"{prefix}-{str(uuid4()).split('-')[0].upper()}"
+    return f"{prefix}-{generate_uuid().split('-')[0].upper()}"
 
 
 def build_initial_status_change(document_type: str, document_id: str) -> DocumentStatusChange:

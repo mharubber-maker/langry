@@ -1,11 +1,11 @@
 from datetime import UTC, datetime
-from uuid import uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.models.accounting import AccountModel, JournalEntryLineModel, JournalEntryModel
 from app.modules.accounting.domain.entities import JournalEntry
+from app.shared.utils import generate_uuid
 
 
 class SQLAlchemyJournalEntryRepository:
@@ -21,7 +21,7 @@ class SQLAlchemyJournalEntryRepository:
         entry_date: datetime | None = None,
     ) -> JournalEntryModel:
         row = JournalEntryModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             entry_no=entry.reference,
             source_type=source_type,
             source_id=source_id,
@@ -37,7 +37,7 @@ class SQLAlchemyJournalEntryRepository:
                 raise ValueError(f"Missing account id mapping for code {line.account_code}")
             self.session.add(
                 JournalEntryLineModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     journal_entry_id=row.id,
                     account_id=account_id,
                     debit=line.debit,

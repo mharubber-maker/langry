@@ -1,4 +1,3 @@
-import { fetchApi } from "@/shared/lib/api";
 import { SalesOrderRow } from "@/shared/types/api";
 
 export type CreateSalesOrderPayload = {

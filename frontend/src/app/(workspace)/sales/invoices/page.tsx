@@ -29,6 +29,27 @@ export default async function SalesInvoicesPage() {
             { key: "invoice_no", label: "رقم الفاتورة", render: (row) => row.invoice_no },
             { key: "customer_id", label: "العميل", render: (row) => row.customer_id },
             { key: "items_count", label: "عدد الأصناف", render: (row) => row.items_count },
+            { 
+              key: "payment_method", 
+              label: "طريقة الدفع", 
+              render: (row) => {
+                if (row.payment_method === "CASH") return "نقدي";
+                if (row.payment_method === "VODAFONE_CASH") return "فودافون كاش";
+                if (row.payment_method === "INSTAPAY") return "إنستاباي";
+                return "غير محدد";
+              }
+            },
+            {
+              key: "attachments",
+              label: "المرفقات",
+              render: (row) => {
+                return row.transfer_image_url ? (
+                  <span style={{ color: "var(--accent-blue)" }}>يوجد إيصال</span>
+                ) : (
+                  <span style={{ color: "var(--muted)" }}>لا يوجد</span>
+                );
+              }
+            },
             {
               key: "status",
               label: "الحالة",

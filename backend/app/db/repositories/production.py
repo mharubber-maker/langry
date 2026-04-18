@@ -1,5 +1,4 @@
 from datetime import UTC, datetime
-from uuid import uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -14,6 +13,7 @@ from app.modules.material_issues.domain.entities import MaterialIssue
 from app.modules.production_orders.domain.entities import ProductionOrder
 from app.modules.production_receipts.domain.entities import ProductionReceipt
 from app.modules.production_routings.domain.entities import ProductionRouting
+from app.shared.utils import generate_uuid
 
 
 class SQLAlchemyProductionOrderRepository:
@@ -22,7 +22,7 @@ class SQLAlchemyProductionOrderRepository:
 
     def add(self, order: ProductionOrder, order_no: str) -> ProductionOrderModel:
         row = ProductionOrderModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             order_no=order_no,
             product_id=order.product_id,
             warehouse_id=order.warehouse_id,
@@ -66,7 +66,7 @@ class SQLAlchemyMaterialIssueRepository:
 
     def add(self, issue: MaterialIssue, issue_no: str) -> MaterialIssueModel:
         row = MaterialIssueModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             production_order_id=issue.production_order_id,
             warehouse_id=issue.warehouse_id,
             issue_no=issue_no,
@@ -79,7 +79,7 @@ class SQLAlchemyMaterialIssueRepository:
         for item in issue.items:
             self.session.add(
                 MaterialIssueItemModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     material_issue_id=row.id,
                     product_id=item.product_id,
                     quantity_issued=item.quantity_issued,
@@ -115,7 +115,7 @@ class SQLAlchemyProductionReceiptRepository:
 
     def add(self, receipt: ProductionReceipt, receipt_no: str) -> ProductionReceiptModel:
         row = ProductionReceiptModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             production_order_id=receipt.production_order_id,
             warehouse_id=receipt.warehouse_id,
             receipt_no=receipt_no,
@@ -128,7 +128,7 @@ class SQLAlchemyProductionReceiptRepository:
         for item in receipt.items:
             self.session.add(
                 ProductionReceiptItemModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     production_receipt_id=row.id,
                     product_id=item.product_id,
                     quantity_received=item.quantity_received,
@@ -168,7 +168,7 @@ class SQLAlchemyBillOfMaterialRepository:
 
     def add(self, bom: BillOfMaterial) -> BillOfMaterialModel:
         row = BillOfMaterialModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             product_id=bom.product_id,
             code=bom.code,
             base_quantity=bom.base_quantity,
@@ -180,7 +180,7 @@ class SQLAlchemyBillOfMaterialRepository:
         for item in bom.items:
             self.session.add(
                 BillOfMaterialItemModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     bill_of_material_id=row.id,
                     component_product_id=item.component_product_id,
                     quantity=item.quantity,
@@ -206,7 +206,7 @@ class SQLAlchemyProductionRoutingRepository:
 
     def add(self, routing: ProductionRouting) -> ProductionRoutingModel:
         row = ProductionRoutingModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             product_id=routing.product_id,
             code=routing.code,
             is_active=True,
@@ -217,7 +217,7 @@ class SQLAlchemyProductionRoutingRepository:
         for step in routing.steps:
             self.session.add(
                 ProductionRoutingStepModel(
-                    id=str(uuid4()),
+                    id=generate_uuid(),
                     production_routing_id=row.id,
                     sequence_no=step.sequence_no,
                     step_code=step.step_code,

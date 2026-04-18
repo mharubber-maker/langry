@@ -30,6 +30,8 @@ def list_sales_invoices(
             "invoice_no": row.invoice_no,
             "status": row.status,
             "items_count": len(row.items),
+            "payment_method": row.payment_method,
+            "transfer_image_url": row.transfer_image_url,
         }
         for row in service.list_all()
     ]
@@ -50,6 +52,8 @@ def create_sales_invoice(
             "id": row.id,
             "invoice_no": row.invoice_no,
             "status": row.status,
+            "payment_method": row.payment_method,
+            "transfer_image_url": row.transfer_image_url,
         },
         "sales invoice created",
     )

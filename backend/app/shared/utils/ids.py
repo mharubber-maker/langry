@@ -1,6 +1,6 @@
 import uuid
 
-from uuid_extensions import uuid7
+from uuid6 import uuid7
 
 
 def generate_uuid() -> str:

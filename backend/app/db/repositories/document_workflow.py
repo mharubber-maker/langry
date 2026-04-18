@@ -1,5 +1,4 @@
 from datetime import UTC, datetime
-from uuid import uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,6 +11,7 @@ from app.modules.document_workflow.domain.entities import (
     DocumentNumberSeries,
     DocumentStatusChange,
 )
+from app.shared.utils import generate_uuid
 
 
 class SQLAlchemyDocumentNumberSeriesRepository:
@@ -37,7 +37,7 @@ class SQLAlchemyDocumentNumberSeriesRepository:
 
     def add(self, series: DocumentNumberSeries, branch_id: str | None = None) -> DocumentNumberSeriesModel:
         row = DocumentNumberSeriesModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             branch_id=branch_id,
             document_type=series.document_type,
             series_code=series.series_code,
@@ -56,7 +56,7 @@ class SQLAlchemyDocumentStatusHistoryRepository:
 
     def add(self, change: DocumentStatusChange) -> DocumentStatusHistoryModel:
         row = DocumentStatusHistoryModel(
-            id=str(uuid4()),
+            id=generate_uuid(),
             document_type=change.document_type,
             document_id=change.document_id,
             old_status=change.old_status.value if change.old_status else None,
