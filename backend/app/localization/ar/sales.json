@@ -1,0 +1,9 @@
+{
+  "sales.order.create": "إنشاء أمر بيع",
+  "sales.order.confirm": "تأكيد أمر البيع",
+  "sales.order.cancel": "إلغاء أمر البيع",
+  "sales.invoice.create": "إنشاء فاتورة",
+  "sales.invoice.post": "ترحيل الفاتورة",
+  "sales.order.not_found": "أمر البيع غير موجود",
+  "sales.order.invalid_status": "حالة أمر البيع غير صالحة"
+}

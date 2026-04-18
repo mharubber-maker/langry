@@ -1,0 +1,6 @@
+{
+  "crm.customer.create": "إنشاء عميل",
+  "crm.customer.update": "تحديث بيانات عميل",
+  "crm.supplier.create": "إنشاء مورد",
+  "crm.supplier.update": "تحديث بيانات مورد"
+}

@@ -1,0 +1,6 @@
+{
+  "finance.cash_settlement.post": "ترحيل تسوية نقدية",
+  "finance.journal_entry.create": "إنشاء قيد يومية",
+  "finance.journal_entry.post": "ترحيل قيد يومية",
+  "finance.journal_entry.not_balanced": "القيد غير متزن"
+}

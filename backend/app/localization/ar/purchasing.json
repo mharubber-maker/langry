@@ -1,0 +1,7 @@
+{
+  "purchasing.request.create": "إنشاء طلب شراء",
+  "purchasing.request.approve": "اعتماد طلب الشراء",
+  "purchasing.rfq.create": "إنشاء طلب عروض أسعار",
+  "purchasing.order.create": "إنشاء أمر شراء",
+  "purchasing.receipt.create": "إنشاء استلام مشتريات"
+}

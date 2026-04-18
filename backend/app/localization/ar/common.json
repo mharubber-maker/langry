@@ -1,0 +1,11 @@
+{
+  "common.save": "حفظ",
+  "common.cancel": "إلغاء",
+  "common.delete": "حذف",
+  "common.edit": "تعديل",
+  "common.create": "إنشاء",
+  "common.success": "تمت العملية بنجاح",
+  "common.error": "حدث خطأ",
+  "common.yes": "نعم",
+  "common.no": "لا"
+}

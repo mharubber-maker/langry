@@ -1,0 +1,7 @@
+{
+  "inventory.transfer.create": "إنشاء تحويل مخزني",
+  "inventory.transfer.approve": "الموافقة على التحويل المخزني",
+  "inventory.transfer.post": "ترحيل التحويل المخزني",
+  "inventory.stock_count.create": "إنشاء جرد",
+  "inventory.adjustment.create": "إنشاء تسوية"
+}
