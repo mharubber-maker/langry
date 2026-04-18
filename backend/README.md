@@ -32,7 +32,7 @@ The uploaded design documents are strong on domain coverage, but they still carr
 ## Quick start
 
 ```bash
-cd backend/deploy
+cd backend/deploy # navigate to the deployment directory
 # عدل env/api.env حسب الحاجة
 docker-compose up --build
 ```
